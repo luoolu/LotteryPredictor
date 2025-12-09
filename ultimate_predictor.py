@@ -44,6 +44,9 @@ from models.rl_strategy import RLNumberSelector
 # Phase 3 deep optimization
 from models.genetic_optimizer import GeneticOptimizer, DeltaSystemAnalyzer, PeriodicityAnalyzer
 
+# Phase 4: Guaranteed coverage strategy
+from models.coverage_predictor import CoveragePredictor
+
 
 class UltimateKL8Predictor:
     """
@@ -118,7 +121,11 @@ class UltimateKL8Predictor:
         print("   Initializing Periodicity analyzer...")
         self.periodicity_analyzer = PeriodicityAnalyzer()
         
-        print("\n✓ All components initialized! (10+ prediction engines)")
+        # Phase 4: Guaranteed coverage strategy
+        print("   Initializing Coverage Predictor (必中策略)...")
+        self.coverage_predictor = CoveragePredictor(self.data_processor)
+        
+        print("\n✓ All components initialized! (11+ prediction engines)")
     
     def _train_gb_predictor(self):
         """Train gradient boosting predictor"""
@@ -324,6 +331,10 @@ class UltimateKL8Predictor:
         # Confidence analysis
         feature_analysis = self.feature_engine.get_current_analysis()
         
+        # Phase 4: Guaranteed coverage recommendations
+        print("   Generating coverage recommendations...")
+        coverage_recommendations = self.coverage_predictor.generate_all_recommendations()
+        
         return {
             'ultimate_pick10': sorted(primary_pick),
             'strategies': strategies,
@@ -333,7 +344,9 @@ class UltimateKL8Predictor:
             'mc_evaluation': mc_eval,
             'all_predictions': all_predictions,
             'feature_analysis': feature_analysis,
-            'total_models_used': len([v for v in all_predictions.values() if v])
+            'total_models_used': len([v for v in all_predictions.values() if v]),
+            'coverage_recommendations': coverage_recommendations,
+            'coverage_predictor': self.coverage_predictor
         }
     
     def format_ultimate_report(self, result: Dict) -> str:
@@ -418,6 +431,10 @@ class UltimateKL8Predictor:
             output.append(f"- **Size Trend:** {recs.get('size', 'balanced')}")
             output.append(f"- **Consecutive Trend:** {recs.get('consecutive', 'normal')}")
         output.append("")
+        
+        # Guaranteed Coverage Strategy (Phase 4)
+        if 'coverage_predictor' in result and result['coverage_predictor']:
+            output.append(result['coverage_predictor'].format_coverage_report())
         
         # Statistics
         output.append("## 📊 System Statistics")
