@@ -8,10 +8,10 @@ from datetime import datetime
 
 # ==================== Paths ====================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "GetData/data_kl8_ssq_dlt/kl8")
+DATA_DIR = os.path.join(BASE_DIR, "data/kl8")
 DATA_PATH = os.path.join(DATA_DIR, "kl8_data.csv")
 RANGE_PATH = os.path.join(DATA_DIR, "rangeK01k20.md")
-OUTPUT_DIR = os.path.join(BASE_DIR, "ForecastingResult/kl8")
+OUTPUT_DIR = os.path.join(BASE_DIR, "results/kl8")
 CHECKPOINT_DIR = os.path.join(BASE_DIR, "checkpoints")
 LOG_DIR = os.path.join(BASE_DIR, "logs")
 

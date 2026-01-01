@@ -1,153 +1,244 @@
 # KL8 Lottery Prediction System
 
-Advanced ensemble prediction system for KL8 lottery numbers (k01-k20) using deep learning and statistical methods.
+基于深度学习和统计分析的KL8彩票预测系统，集成多种先进策略与优化算法。
 
-## Features
+![Version](https://img.shields.io/badge/version-V20260101-blue)
+![Python](https://img.shields.io/badge/python-3.8+-green)
+![License](https://img.shields.io/badge/license-Educational-orange)
 
-- **Multi-Model Ensemble**: Combines Transformer, LSTM, GRU, and statistical models
-- **GPU Accelerated**: Optimized for NVIDIA GPUs (tested on A6000)
-- **Advanced Features**: 220-dimensional feature space with temporal and statistical analysis
-- **Wide Format Output**: Professional markdown tables with horizontal layout
-- **Range Constraints**: Respects number ranges for each position (k01: 1-25, k02: 2-28, etc.)
+## ✨ 核心特性
 
-## Quick Start
+### 🎯 预测策略
 
-### Generate Prediction
+- **超期必中策略** (OverdueJackpotStrategy) - 追踪严重超期号码
+- **短期必中策略** (ShortTermJackpotStrategy) - 捕捉短期高概率号码
+- **知乎策略优化器** (ZhihuStrategyOptimizer) - 冷热比例/奇偶平衡/尾数分散/区间覆盖 ⭐NEW
+
+### 🧠 高级分析
+
+- **多模型融合** (EnsembleFusion) - LSTM/Transformer/GRU/Prophet
+- **粒子群优化** (PSOOptimizer) - 智能参数优化
+- **遗传算法** (GeneticOptimizer) - 进化式组合搜索
+- **蒙特卡洛模拟** (MonteCarloSimulator) - 概率模拟
+- **组合保证系统** (WheelingSystem) - 轮盘覆盖优化
+
+### 📊 统计分析
+
+- **高级统计分析器** (AdvancedStatisticalAnalyzer) - 和值/奇偶/大小/连号/区间/尾数
+- **高级彩票分析器** (AdvancedLotteryAnalyzer) - 热图/温度/Play-Skip/NODS
+- **关系分析器** (RelationshipAnalyzer) - 铁三角/号码团/高频对子
+
+## 🚀 快速开始
+
+### 生成预测报告
 
 ```bash
 cd /home/luolu/PycharmProjects/LotteryPredictor
-python3 kl8_predictor.py
+python generate_enhanced_report.py
 ```
 
-Output will be saved to: `ForecastingResult/kl8/{YYMMDD}/kl8_{YYMMDD}.md`
+报告将保存到: `results/kl8/{YYYYMMDD}/tiered_jackpot_optimization_report.md`
 
-### Example Output
-
-| Position | k01 | k02 | k03 | k04 | k05 | k06 | k07 | k08 | k09 | k10 | k11 | k12 | k13 | k14 | k15 | k16 | k17 | k18 | k19 | k20 |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Number** | **24** | **5** | **34** | **40** | **6** | **42** | **46** | **53** | **36** | **38** | **57** | **57** | **69** | **45** | **69** | **62** | **56** | **76** | **57** | **65** |
-
-## Architecture
-
-### Models
-
-1. **Transformer Model** - Multi-head attention for temporal patterns
-   - 6 encoder layers
-   - 8 attention heads
-   - 5.2M parameters
-
-2. **LSTM/GRU Ensemble** - Bidirectional recurrent networks
-   - 4 layers with attention
-   - 256 hidden units
-   - 3.8M parameters each
-
-3. **Statistical Model** - Traditional methods
-   - Frequency analysis (exponential decay)
-   - Pattern mining
-   - Markov chains
-
-### Data Processing
-
-- **Input**: 1,795 historical KL8 lottery draws
-- **Features**: 220 dimensions per timestep
-  - 14 temporal features (cyclical time encoding)
-  - 100 statistical features (rolling stats, lags)
-  - 20 historical numbers
-- **Sequence**: Uses last 50 draws for prediction
-
-## System Requirements
-
-- Python 3.8+
-- PyTorch 2.0+
-- CUDA-capable GPU (recommended)
-- 8GB+ RAM
-
-## Installation
+### 获取最新数据
 
 ```bash
-pip install -r requirements.txt
+python fetch_lottery_data.py
 ```
 
-## Configuration
-
-Edit `config.py` to customize:
-
-```python
-# Ensemble weights
-ENSEMBLE_WEIGHTS = {
-    'transformer': 0.35,
-    'lstm': 0.30,
-    'statistical': 0.20,
-    'frequency': 0.15,
-}
-
-# Model parameters
-SEQUENCE_LENGTH = 50  # Number of previous draws to analyze
-```
-
-## Project Structure
+## 📁 项目结构
 
 ```
 LotteryPredictor/
-├── config.py                  # Configuration settings
-├── data_processor.py          # Data loading and feature engineering
-├── kl8_predictor.py          # Main prediction system
-├── models/
-│   ├── transformer_model.py  # Transformer architecture
-│   ├── lstm_ensemble.py      # LSTM/GRU models
-│   └── statistical_model.py  # Statistical methods
-├── GetData/
-│   └── data_kl8_ssq_dlt/kl8/
-│       └── kl8_data.csv      # Historical data
-└── ForecastingResult/kl8/    # Prediction outputs
+├── config.py                      # 配置文件
+├── data_processor.py              # 数据处理器
+├── generate_enhanced_report.py    # 主程序：生成增强报告
+├── fetch_lottery_data.py          # 数据获取脚本
+├── README.md                      # 项目说明
+├── requirements.txt               # 依赖项
+│
+├── data/                          # 数据目录
+│   └── kl8/
+│       ├── kl8_data.csv           # 历史开奖数据 (1821+ records)
+│       └── rangeK01k20.md         # 号码范围说明
+│
+├── docs/                          # 文档目录
+│   └── kl8_strategies_documentation.md  # 策略详细文档
+│
+├── strategies/                    # 策略模块
+│   ├── jackpot_strategy.py        # 核心策略 (2818 lines)
+│   ├── zhihu_strategy_optimizer.py # 知乎策略优化器 ⭐NEW
+│   ├── advanced_stats.py          # 高级统计分析
+│   ├── advanced_lottery_analyzer.py # 高级彩票分析
+│   ├── ensemble_fusion.py         # 多模型融合
+│   ├── pso_optimizer.py           # 粒子群优化
+│   ├── genetic_optimizer.py       # 遗传算法
+│   ├── monte_carlo_simulator.py   # 蒙特卡洛模拟
+│   ├── wheeling_system.py         # 组合保证系统
+│   ├── relationship_analyzer.py   # 号码关系分析
+│   ├── external_features.py       # 外部特征 (日历/农历/节假日)
+│   └── reliability_scorer.py      # 可靠性评分
+│
+└── results/                       # 结果目录
+    └── kl8/{YYYYMMDD}/
+        └── tiered_jackpot_optimization_report.md
 ```
 
-## How It Works
+## 🎲 分级投注方案
 
-1. **Data Loading**: Reads 1,795 historical lottery draws
-2. **Feature Engineering**: Generates 220-dimensional feature vectors
-3. **Model Inference**: Runs all 4 models in parallel
-4. **Ensemble Voting**: Combines predictions with weighted voting
-5. **Output Generation**: Creates markdown file with wide horizontal format
+系统生成6个分级方案，适应不同风险偏好：
 
-## Performance
+| 方案 | 选号数 | 适用场景 | 建议窗口 | 理论赔率 |
+|------|--------|----------|----------|----------|
+| 💎 十中十 | 10 | 追求高命中率 | 3-5天 | 较低 |
+| 🥇 九中九 | 9 | 平衡型投注 | 5-7天 | 中等 |
+| 🥈 八中八 | 8 | 覆盖型投注 | 7-10天 | 中高 |
+| 🥉 七中七 | 7 | 核心号码追踪 | 7-10天 | 高 |
+| 🎯 六中六 | 6 | 进阶玩法 | 10-15天 | 较高 |
+| ⭐ 五中五 | 5 | 高风险高回报 | 15-20天 | 最高 |
 
-- **Inference Time**: <1 second
-- **GPU Memory**: ~2GB VRAM
-- **Models**: 4 independent prediction systems
-- **Total Parameters**: ~14 million (neural networks)
+## 📊 知乎策略优化 (NEW)
 
-## Research Background
+基于知乎文章《普通人也能学会的彩票中奖技巧》的核心方法：
 
-This system incorporates insights from:
+| 策略 | 描述 | 目标比例 |
+|------|------|----------|
+| 冷热号码分析 | 基于遗漏期数动态分类 | 冷:热 ≈ 3:2 |
+| 奇偶平衡 | 避免全奇/全偶 | 3:2 或 2:3 或 5:5 |
+| 尾数分散 | 选择不同尾数 | 覆盖7+个尾数 |
+| 区间覆盖 | 四区均匀分布 | 每区至少1个 |
 
-- **arXiv:2403.12836**: "Predicting Winning Lottery Numbers"
-- Compound-Dirichlet-Multinomial (CDM) models
-- Advanced time series forecasting techniques
+**理性投注建议：**
 
-## Disclaimer
+- 💰 每期投注金额不应超过月收入的10%
+- 🎂 避免使用生日号码（1-31）
+- 📊 保持投注记录，定期评估策略效果
+- 🎯 考虑二等奖而非仅追求头奖
 
-⚠️ **Educational Purpose Only**
+## 🔬 系统架构
 
-This system uses advanced machine learning and statistical models to analyze historical lottery data. Lottery draws are designed to be random events, and past performance does not guarantee future results. This tool should be used for educational and research
+### 综合分析流程
 
- purposes only.
+```mermaid
+graph TD
+    A[历史数据] --> B[数据处理器]
+    B --> C1[超期策略]
+    B --> C2[短期策略]
+    B --> C3[多模型融合]
+    B --> C4[高级统计]
+    
+    C1 --> D[JackpotAnalyzer]
+    C2 --> D
+    C3 --> D
+    C4 --> D
+    
+    D --> E[ZhihuStrategyOptimizer]
+    E --> F[最终推荐]
+    F --> G[分级方案]
+```
 
-## Future Enhancements
+### 动态权重优化
 
-- [ ] Distributed training on multiple GPUs
-- [ ] Hyperparameter optimization
-- [ ] Cross-validation framework
-- [ ] Prediction confidence intervals
-- [ ] Historical backtest dashboard
-- [ ] Real-time data updates
+系统自动优化7个核心因子权重：
 
-## License
+| 因子 | 权重 | 说明 |
+|------|------|------|
+| overdue | 0.22 | 超期策略 |
+| short_term | 0.18 | 短期热号 |
+| consensus | 0.18 | 多策略共识 |
+| iron_triangles | 0.12 | 铁三角关联 |
+| zhihu_optimization | 0.12 | 知乎策略优化 ⭐NEW |
+| zone_balance | 0.10 | 区间平衡 |
+| consecutive | 0.08 | 连号分析 |
 
-For educational and research purposes.
+## 💻 系统要求
+
+- Python 3.8+
+- NumPy, Pandas, SciPy
+- 4GB+ RAM
+- (可选) CUDA GPU for deep learning models
+
+## 📦 安装
+
+```bash
+# 克隆仓库
+git clone https://github.com/luoolu/LotteryPredictor.git
+cd LotteryPredictor
+
+# 安装依赖
+pip install -r requirements.txt
+```
+
+## 🔧 配置
+
+编辑 `config.py` 自定义路径和参数：
+
+```python
+DATA_DIR = "data/kl8"
+OUTPUT_DIR = "results/kl8"
+NUMBER_COLUMNS = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
+```
+
+## 📈 性能指标
+
+### 回测验证结果
+
+| 窗口 | 平均命中 | 基线 | 提升 | 完美率 |
+|------|---------|------|------|--------|
+| 7天 | 8.80/10 | 8.67 | +0.13 | 20.0% |
+| 10天 | 9.50/10 | 9.44 | +0.06 | 55.0% |
+| 15天 | 9.90/10 | 9.87 | +0.03 | 90.0% |
+
+**推荐窗口**: 7-10天
+
+## 📚 文档
+
+详细策略说明请查看：
+
+- [KL8策略文档](docs/kl8_strategies_documentation.md)
+- [知乎策略优化器](strategies/zhihu_strategy_optimizer.py)
+
+## 🔄 版本历史
+
+### V20260101 (2026-01-01) - Current
+
+- ✨ 新增知乎策略优化器 (ZhihuStrategyOptimizer)
+- 🎯 集成冷热比例、奇偶平衡、尾数分散、区间覆盖优化
+- 💡 添加理性投注建议系统
+- ⚡ 优化动态权重分配（7因子系统）
+- 📊 更新策略文档
+- 🔧 修正冷热号码阈值（COLD_THRESHOLD: 20→10）
+
+### V1.0.0 (2025-12-06)
+
+- 🎉 初始版本发布
+- 核心策略实现（超期/短期）
+- 多模型集成（LSTM/Transformer/GRU/Prophet）
+- 高级分析模块
+
+## ⚠️ 免责声明
+
+**本项目仅用于教育和研究目的**
+
+本系统使用先进的机器学习和统计模型分析历史彩票数据。彩票开奖是随机事件，历史表现不能保证未来结果。请理性投注，量力而行。
+
+**彩票具有随机性，本分析仅供参考，请理性投注。**
+
+## 📄 许可证
+
+Educational and Research Use Only
+
+## 🤝 贡献
+
+欢迎提交Issue和Pull Request！
+
+## 📧 联系方式
+
+- GitHub: [@luoolu](https://github.com/luoolu)
+- Project: [LotteryPredictor](https://github.com/luoolu/LotteryPredictor)
 
 ---
 
-**Version**: 1.0.0  
-**Last Updated**: 2025-12-06  
-**Hardware**: Optimized for 2× NVIDIA A6000 GPUs
+**Version**: V20260101  
+**Last Updated**: 2026-01-01  
+**Data Records**: 1821+ historical draws  
+**Strategies**: 15+ prediction modules

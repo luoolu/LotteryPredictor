@@ -1,39 +1,74 @@
-# Model checkpoints (large files)
-checkpoints/
-*.pt
-*.pth
-*.h5
-*.pkl
-*.joblib
-
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-*.egg-info/
-dist/
 build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
 
-# Logs
-logs/
-*.log
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
 
 # IDE
-.idea/
 .vscode/
+.idea/
 *.swp
 *.swo
+*~
+.DS_Store
 
-# Virtual environments
-venv/
-env/
-.venv/
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
 
-# Jupyter
-.ipynb_checkpoints/
+# Model checkpoints
+checkpoints/
+*.ckpt
+*.pth
+*.h5
+*.hdf5
+*.pb
+
+# Data (keep structure, ignore large files)
+*.csv.bak
+*.csv.tmp
+
+# Results (keep recent, ignore old)
+results/**/202[0-4]*
+results/**/*.png.old
+results/**/*.jpg.old
+
+# Logs
+*.log
+logs/
+*.out
 
 # OS
-.DS_Store
 Thumbs.db
+.DS_Store
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# AppMap
+.appmap/
