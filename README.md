@@ -2,7 +2,7 @@
 
 基于深度学习和统计分析的KL8彩票预测系统，集成多种先进策略与优化算法。
 
-![Version](https://img.shields.io/badge/version-V20260101-blue)
+![Version](https://img.shields.io/badge/version-v1.2.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-Educational-orange)
 
@@ -12,7 +12,12 @@
 
 - **超期必中策略** (OverdueJackpotStrategy) - 追踪严重超期号码
 - **短期必中策略** (ShortTermJackpotStrategy) - 捕捉短期高概率号码
-- **知乎策略优化器** (ZhihuStrategyOptimizer) - 冷热比例/奇偶平衡/尾数分散/区间覆盖 ⭐NEW
+- **知乎策略优化器** (ZhihuStrategyOptimizer) - 冷热比例/奇偶平衡/尾数分散/区间覆盖
+- **高级分析组合** ⭐NEW
+  - **波色分析** (BoseAnalyzer) - 颜色波动率分析
+  - **幻方变体** (MagicSquare) - 杨辉/安溪文房/耆那神庙
+  - **图论分析** (NumberGraph) - 社区检测与PageRank
+  - **置信度校准** (ConfidenceCalibrator) - 动态调整预测置信度
 
 ### 🧠 高级分析
 
@@ -199,14 +204,16 @@ NUMBER_COLUMNS = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
 
 ## 🔄 版本历史
 
-### V20260101 (2026-01-01) - Current
+### v1.2.0 (2026-01-01) - Current
 
-- ✨ 新增知乎策略优化器 (ZhihuStrategyOptimizer)
-- 🎯 集成冷热比例、奇偶平衡、尾数分散、区间覆盖优化
-- 💡 添加理性投注建议系统
-- ⚡ 优化动态权重分配（7因子系统）
-- 📊 更新策略文档
-- 🔧 修正冷热号码阈值（COLD_THRESHOLD: 20→10）
+- ✨ 集成 10+ 高级预测模块（波色、图论、置信度校准等）
+- 🎯 新增 17500.cn 四阶完美幻方分析（杨辉/安溪文房/耆那神庙）
+- 💡 强化分层投注系统，支持 5中5 到 10中10 的全面覆盖
+- ⚡ 优化动态权重分配系统（7因子优化版）
+- 📊 全面重写策略文档，提升可解释性
+- 🔧 修正冷热号码阈值（COLD_THRESHOLD: 10）
+
+### V20260101 (2026-01-01)
 
 ### V1.0.0 (2025-12-06)
 
@@ -238,7 +245,7 @@ Educational and Research Use Only
 
 ---
 
-**Version**: V20260101  
-**Last Updated**: 2026-01-01  
+**Version**: v1.2.0
+**Last Updated**: 2026-01-01
 **Data Records**: 1821+ historical draws  
 **Strategies**: 15+ prediction modules

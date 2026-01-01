@@ -797,8 +797,6 @@ class JackpotAnalyzer:
             self.advanced_lottery_analyzer = None
             self.has_advanced_analyzer = False
         
-        # Zhihu Strategy Optimizer (知乎策略优化器)
-        # 来源: https://zhuanlan.zhihu.com/p/30101110108
         try:
             from strategies.zhihu_strategy_optimizer import ZhihuStrategyOptimizer
             self.zhihu_optimizer = ZhihuStrategyOptimizer(self.all_numbers)
@@ -806,8 +804,40 @@ class JackpotAnalyzer:
         except Exception as e:
             self.zhihu_optimizer = None
             self.has_zhihu_optimizer = False
-        
-        # Simplified weights - 7 core factors (优化后权重系统)
+            
+        # Chart Strategies (17500.cn)
+        try:
+            from strategies.chart_strategies import PositionAnalyzer, RemainderAnalyzer, ZoneAnalyzer, CommonChartAnalyzer
+            self.position_analyzer = PositionAnalyzer(data_processor.df)
+            self.remainder_analyzer = RemainderAnalyzer(data_processor.df)
+            self.zone_analyzer = ZoneAnalyzer(data_processor.df)
+            self.common_chart_analyzer = CommonChartAnalyzer(data_processor.df)
+            self.has_chart_strategies = True
+        except Exception as e:
+            print(f"Failed to load Chart Strategies: {e}")
+            self.has_chart_strategies = False
+        except Exception as e:
+            print(f"Failed to load Chart Strategies: {e}")
+            self.has_chart_strategies = False
+
+        # Community Filters (Shrinkage Tool)
+        try:
+            from strategies.community_filters import ShrinkageEngine, ConstraintCalculator
+            self.shrinkage_engine = ShrinkageEngine()
+            self.constraint_calculator = ConstraintCalculator
+            self.has_community_filters = True
+        except Exception as e:
+            print(f"Failed to load Community Filters: {e}")
+            self.has_community_filters = False
+            
+        # Matrix Generator (Rotation Matrix)
+        try:
+            from strategies.matrix_generator import MatrixGenerator
+            self.matrix_generator = MatrixGenerator()
+            self.has_matrix_generator = True
+        except Exception as e:
+            print(f"Failed to load Matrix Generator: {e}")
+            self.has_matrix_generator = False
         # 基于研究结果精简：移除低贡献因子，强化核心因子
         # 新增: zhihu_optimization (知乎策略优化)
         self.factor_weights = {
@@ -1111,7 +1141,7 @@ class JackpotAnalyzer:
         
         支持三种幻方：
         1. 杨辉幻方 (Yang Hui) - 标准版
-        2. 安溪文房 (Anxi Wenfang) - 反趋势分析
+        2. 安西王府 (Anxi Wangfu) - 反趋势分析
         3. 耆那神庙 (Jaina Temple) - 最完美幻方，2x2子方块和也为34
         
         将80个号码分为5组，每组16个
@@ -1124,7 +1154,7 @@ class JackpotAnalyzer:
                 [ 9,  6,  7, 12],
                 [ 4, 15, 14,  1]
             ],
-            'anxi_wenfang': [  # 安溪文房 - 反趋势
+            'anxi_wangfu': [  # 安西王府 - 反趋势
                 [ 1, 15, 14,  4],
                 [ 9,  6,  7, 12],
                 [ 5, 10, 11,  8],
@@ -1297,11 +1327,17 @@ class JackpotAnalyzer:
                         _, row, col = positions[num]
                         position_map[row][col] += 1
             
-            # 找出该变体的热区号码
+            # Calculate dynamic threshold: top 25% of positions (4 out of 16)
+            all_hits = [position_map[r][c] for r in range(4) for c in range(4)]
+            all_hits.sort(reverse=True)
+            # Use the 4th highest value as threshold (top 25%)
+            dynamic_threshold = all_hits[3] if len(all_hits) >= 4 else all_hits[0]
+            
+            # 找出该变体的热区号码 (only top positions)
             hot_nums = set()
             for row in range(4):
                 for col in range(4):
-                    if position_map[row][col] >= 5:
+                    if position_map[row][col] >= dynamic_threshold:
                         squares = self.all_magic_squares[variant_name]
                         for g in range(5):
                             hot_nums.add(squares[g][row][col])
@@ -1309,14 +1345,13 @@ class JackpotAnalyzer:
             variant_hot_numbers[variant_name] = hot_nums
         
         # 找出在2个或以上变体中都是热号的数字
-        all_nums = set(range(1, 81))
         collision_count = Counter()
         
         for nums in variant_hot_numbers.values():
             for n in nums:
                 collision_count[n] += 1
         
-        # 返回在2个或以上变体中出现的号码
+        # 返回在2个或以上变体中出现的号码 (真正的碰撞号码)
         collision_numbers = [n for n, c in collision_count.items() if c >= 2]
         collision_numbers.sort(key=lambda x: collision_count[x], reverse=True)
         
@@ -1454,6 +1489,115 @@ class JackpotAnalyzer:
         
         return elimination
 
+    def get_chart_insights(self) -> Dict:
+        """
+        Get aggregated insights from 17500.cn chart strategies.
+        """
+        if not self.has_chart_strategies:
+            return {}
+            
+        insights = {}
+        
+        # 1. Position Analysis (Focus on 1st and 80th position mostly, or anomalies)
+        try:
+            pos_1_stats = self.position_analyzer.get_position_stats(1)
+            pos_20_stats = self.position_analyzer.get_position_stats(20)
+            insights['position_analysis'] = {
+                'pos_1_range': f"{pos_1_stats['min']}-{pos_1_stats['max']}",
+                'pos_1_mean': f"{pos_1_stats['mean']:.1f}",
+                'pos_20_range': f"{pos_20_stats['min']}-{pos_20_stats['max']}",
+                'pos_20_mean': f"{pos_20_stats['mean']:.1f}"
+            }
+        except Exception as e:
+            insights['position_analysis'] = f"Error: {e}"
+            
+        # 2. Remainder Analysis (Mod 3, 5, 8)
+        try:
+            mod_stats = self.remainder_analyzer.get_all_mod_stats([3, 5, 8])
+            insights['remainder_analysis'] = {}
+            for d, stat in mod_stats.items():
+                insights['remainder_analysis'][d] = {
+                    'hot': stat['hot_remainder'],
+                    'cold': stat['cold_remainder'],
+                    'current_dist': stat['current_distribution']
+                }
+        except Exception as e:
+            insights['remainder_analysis'] = f"Error: {e}"
+            
+        # 3. Zone Analysis (4 zones, 7 zones)
+        try:
+            zone_4_stats = self.zone_analyzer.analyze_zones(4)
+            zone_7_stats = self.zone_analyzer.analyze_zones(7)
+            insights['zone_analysis'] = {
+                'zone_4': zone_4_stats,
+                'zone_7': zone_7_stats
+            }
+        except Exception as e:
+            insights['zone_analysis'] = f"Error: {e}"
+            
+        # 4. Common Charts (Tails)
+        try:
+            common_stats = self.common_chart_analyzer.analyze_tails()
+            insights['common_analysis'] = common_stats
+        except Exception as e:
+            insights['common_analysis'] = f"Error: {e}"
+            
+        return insights
+
+    def get_shrinkage_analysis(self, numbers: List[int]) -> Dict:
+        """
+        Analyze a set of numbers using community constraints (Shrinkage Analysis).
+        """
+        if not self.has_community_filters:
+            return {}
+            
+        calc = self.constraint_calculator
+        analysis = {
+            'sum_value': calc.calc_sum(numbers),
+            'ac_value': calc.calc_ac_value(numbers),
+            'span': calc.calc_span(numbers),
+            'odd_even': calc.calc_odd_even(numbers),
+            'big_small': calc.calc_big_small(numbers),
+            'prime_composite': calc.calc_prime_composite(numbers),
+            'road_012': calc.calc_012_road(numbers),
+            'consecutive': calc.calc_consecutive(numbers)
+        }
+        return analysis
+
+    def get_optimal_matrix_recommendation(self, pool: List[int]) -> Dict:
+        """
+        Generate optimized betting matrix for a pool of numbers (e.g. 15 numbers).
+        """
+        if not self.has_matrix_generator:
+            return {}
+            
+        rec = {}
+        
+        # 1. Select 10 Matrix (Middle 10 Guarantee 9)
+        # Using a pool of top 12-14 numbers is efficient
+        matrix_pool = pool[:14] if len(pool) >= 14 else pool
+        
+        tickets_10_9 = self.matrix_generator.generate_matrix(matrix_pool, 10, 9)
+        rec['matrix_10_9'] = {
+            'pool_size': len(matrix_pool),
+            'tickets': tickets_10_9,
+            'guarantee': '10保9'
+        }
+        
+        return rec
+
+    
+        return rec
+
+    def get_bose_insights(self) -> Dict:
+        """
+        Get insights from Bose (Color Wave) analysis.
+        """
+        if not self.has_bose_analyzer:
+            return {}
+            
+        insights = self.bose_analyzer.analyze_recent_draws(10)
+        return insights
     
     def _get_ml_model_scores(self) -> Dict[int, float]:
         """
@@ -2196,6 +2340,17 @@ class JackpotAnalyzer:
             if num not in selected:
                 selected.append(num)
         
+        # Fourth pass: fill with any available numbers 1-80 if still short
+        if len(selected) < pick_count:
+            all_numbers = list(range(1, 81))
+            import random
+            random.shuffle(all_numbers)
+            for num in all_numbers:
+                if len(selected) >= pick_count:
+                    break
+                if num not in selected:
+                    selected.append(num)
+        
         # Validate structure if analyzer available
         if rel_analyzer and len(selected) >= pick_count:
             validation = rel_analyzer.validate_structure(selected[:pick_count])
@@ -2206,13 +2361,33 @@ class JackpotAnalyzer:
                     for alt in candidates:
                         if alt not in selected:
                             test_selection = selected[:i] + [alt] + selected[i+1:]
-                            new_validation = rel_analyzer.validate_structure(test_selection[:pick_count])
-                            if new_validation['validity_score'] > validation['validity_score']:
-                                selected = test_selection
-                                validation = new_validation
-                                break
+                            # Ensure no duplicates in test_selection
+                            if len(test_selection) == len(set(test_selection)):
+                                new_validation = rel_analyzer.validate_structure(test_selection[:pick_count])
+                                if new_validation['validity_score'] > validation['validity_score']:
+                                    selected = test_selection
+                                    validation = new_validation
+                                    break
         
-        return sorted(selected[:pick_count])
+        # Remove duplicates while preserving order
+        seen = set()
+        unique_selected = []
+        for n in selected:
+            if n not in seen:
+                seen.add(n)
+                unique_selected.append(n)
+        
+        # Fill again if duplicates caused shortage
+        if len(unique_selected) < pick_count:
+            for num in range(1, 81):
+                if len(unique_selected) >= pick_count:
+                    break
+                if num not in seen:
+                    unique_selected.append(num)
+                    seen.add(num)
+        
+        # Convert to native Python int to avoid np.int64 in output
+        return sorted([int(n) for n in unique_selected[:pick_count]])
     
     def get_10_in_10_selection(self, window_days: int = 5) -> Tuple[List[int], Dict]:
         """

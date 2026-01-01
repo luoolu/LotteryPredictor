@@ -12,20 +12,16 @@
    - [短期策略 (ShortTermJackpotStrategy)](#短期策略-shorttermjackpotstrategy)
    - [综合分析器 (JackpotAnalyzer)](#综合分析器-jackpotanalyzer)
    - [知乎策略优化器 (ZhihuStrategyOptimizer)](#知乎策略优化器-zhihustrategyoptimizer) *(NEW)*
-3. [统计分析模块](#统计分析模块)
-   - [高级统计分析 (AdvancedStatisticalAnalyzer)](#高级统计分析-advancedstatisticalanalyzer)
-   - [号码关系分析 (RelationshipAnalyzer)](#号码关系分析-relationshipanalyzer)
-   - [图分析 (NumberGraphAnalyzer)](#图分析-numbergraphanalyzer)
-4. [优化算法模块](#优化算法模块)
-   - [粒子群优化 (PSOOptimizer)](#粒子群优化-psooptimizer)
-   - [遗传算法 (GeneticOptimizer)](#遗传算法-geneticoptimizer)
-   - [蒙特卡洛模拟 (MonteCarloSimulator)](#蒙特卡洛模拟-montecarlosimulator)
-5. [机器学习融合模块](#机器学习融合模块)
-   - [多模型融合 (EnsembleFusion)](#多模型融合-ensemblefusion)
-6. [辅助系统](#辅助系统)
-   - [组合保证系统 (WheelingSystem)](#组合保证系统-wheelingsystem)
-   - [可靠性评分 (ReliabilityScorer)](#可靠性评分-reliabilityscorer)
-7. [策略可靠性总结](#策略可靠性总结)
+3. [高级专业分析 (ProfessionalAnalyzer)](#高级专业分析-professionalanalyzer) *(NEW)*
+4. [图表分析模块 (ChartStrategies)](#图表分析模块-chartstrategies) *(NEW)*
+5. [图论分析 (NumberGraphAnalyzer)](#图论分析-numbergraphanalyzer) *(NEW)*
+6. [位置交叉分析 (CrossPositionAnalyzer)](#位置交叉分析-crosspositionanalyzer) *(NEW)*
+7. [高级辅助系统](#高级辅助系统)
+    - [置信度校准 (ConfidenceCalibrator)](#置信度校准-confidencecalibrator) *(NEW)*
+    - [矩阵生成系统 (MatrixGenerator)](#矩阵生成系统-matrixgenerator) *(NEW)*
+    - [波色分析 (BoseAnalyzer)](#波色分析-boseanalyzer) *(NEW)*
+    - [缩水过滤系统 (CommunityFilters)](#缩水过滤系统-communityfilters) *(NEW)*
+8. [策略可靠性总结](#策略可靠性总结)
 
 ---
 
@@ -55,12 +51,15 @@ graph TD
 
 | 文件 | 功能 | 代码行数 |
 |------|------|----------|
-| [jackpot_strategy.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/jackpot_strategy.py) | 核心策略（超期/短期/综合分析器） | 2818 |
-| [zhihu_strategy_optimizer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/zhihu_strategy_optimizer.py) | 知乎策略优化器 *(NEW)* | 480 |
-| [advanced_stats.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/advanced_stats.py) | 高级统计分析 | 690 |
-| [relationship_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/relationship_analyzer.py) | 号码关系分析 | 600 |
-| [ensemble_fusion.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/ensemble_fusion.py) | 多模型融合 | 361 |
-| [reliability_scorer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/reliability_scorer.py) | 可靠性评分 | 438 |
+| [jackpot_strategy.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/jackpot_strategy.py) | 核心策略（超期/短期/综合分析器） | 3014 |
+| [professional_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/professional_analyzer.py) | 专业分析方法 (历史跟随/AC值/邻号等) | 476 |
+| [chart_strategies.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/chart_strategies.py) | 定位/余数/分区图表分析 | 201 |
+| [number_graph_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/number_graph_analyzer.py) | 图论分析 (社区检测/PageRank) | 433 |
+| [confidence_calibrator.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/confidence_calibrator.py) | 置信度校准与动态权重 | 426 |
+| [cross_position_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/cross_position_analyzer.py) | 位置交叉关联分析 | 316 |
+| [matrix_generator.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/matrix_generator.py) | 旋转矩阵生成系统 | 128 |
+| [bose_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/bose_analyzer.py) | 波色 (颜色) 波动率分析 | 100 |
+| [community_filters.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/community_filters.py) | 社区缩水过滤引擎 | 183 |
 
 ---
 
@@ -104,7 +103,7 @@ get_jackpot_recommendation(pick_count: int = 10) -> Tuple[List[int], Dict]
 get_window_recommendation(window_days: int, pick_count: int = 10)
 ```
 
-#### 可靠性评估
+#### 可靠性评估 (超期策略)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -152,7 +151,7 @@ find_periodic_due_numbers() -> List[Tuple[int, int]]
 get_short_term_recommendation(days: int = 3, pick_count: int = 10)
 ```
 
-#### 可靠性评估
+#### 可靠性评估 (短期策略)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -228,7 +227,7 @@ JackpotAnalyzer 支持分层投注策略：
 | **9中5** | 9个号码 | 保守 | 中低 |
 | **10中10** | 10个号码 | 标准玩法 | 标准 |
 
-#### 可靠性评估
+#### 可靠性评估 (综合分析)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -261,7 +260,7 @@ JackpotAnalyzer 支持分层投注策略：
 | **间隔方差分析** | `analyze_gap_variance()` | 出现间隔的规律性 |
 | **大数定律分析** | `analyze_law_of_large_numbers()` | 偏离理论概率的程度 |
 
-#### 可靠性评估
+#### 可靠性评估 (统计分析)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -292,7 +291,7 @@ JackpotAnalyzer 支持分层投注策略：
 | **位置得分** (positional_score) | 25% | 历史位置偏好 |
 | **结构得分** (structural_score) | 25% | 对整体结构的贡献 |
 
-#### 可靠性评估
+#### 可靠性评估 (关系分析)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -320,7 +319,7 @@ JackpotAnalyzer 支持分层投注策略：
 | **社区检测** | 发现号码聚类 |
 | **中心性分析** | 评估号码重要性 |
 
-#### 可靠性评估
+#### 可靠性评估 (图论分析)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -356,7 +355,7 @@ JackpotAnalyzer 支持分层投注策略：
 4. **和值范围** - 惩罚异常和值
 5. **区间分布** - 惩罚分布不均
 
-#### 可靠性评估
+#### 可靠性评估 (PSO)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -393,7 +392,7 @@ JackpotAnalyzer 支持分层投注策略：
 - **DeltaSystemAnalyzer** - 差值分析，研究连续号码间隔模式
 - **PeriodicityAnalyzer** - 周期性检测，识别号码出现周期
 
-#### 可靠性评估
+#### 可靠性评估 (遗传算法)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -428,7 +427,7 @@ JackpotAnalyzer 支持分层投注策略：
 - **命中概率分布** - 命中0/1/2/.../10个号码的概率
 - **号码得分** - 每个号码的综合得分
 
-#### 可靠性评估
+#### 可靠性评估 (蒙特卡洛)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -474,7 +473,7 @@ weights = {
 }
 ```
 
-#### 可靠性评估
+#### 可靠性评估 (融合模型)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -506,7 +505,7 @@ weights = {
 - 如果候选池中有 k 个号码命中
 - 则至少有一个组合命中 m 个号码
 
-#### 可靠性评估
+#### 可靠性评估 (轮盘系统)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -536,7 +535,7 @@ weights = {
 | **MEDIUM** | 0.4 - 0.7 | 中等置信度 |
 | **LOW** | < 0.4 | 低置信度 |
 
-#### 可靠性评估
+#### 可靠性评估 (可靠性评分)
 
 | 指标 | 评分 | 说明 |
 |------|------|------|
@@ -589,6 +588,103 @@ weights = {
 
 ---
 
-**文档版本**: 1.0.0  
-**创建日期**: 2026-01-01  
+## 高级专业分析 (ProfessionalAnalyzer)
+
+**文件位置：** [professional_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/professional_analyzer.py)
+
+基于 17500.cn 社区的主流专业分析方法。
+
+| 分析方法 | 说明 | 应用场景 |
+|----------|------|----------|
+| **历史跟随** | 分析号码 A 出现后号码 B 跟随出现的概率 | 寻找连动号码 |
+| **AC值分析** | 衡量号码组合的离散程度（算术复杂性） | 过滤非随机组合 |
+| **重号分析** | 追踪上期号码在本期的重复出现率 | 确定"胆码" |
+| **邻号分析** | 追踪上期号码相邻（±1, ±2）号码的出现 | 捕捉"边号" |
+| **冷热温分析** | 将号码分为"极热"、"温和"、"极冷"三个梯度 | 精细化选号 |
+
+---
+
+## 图表分析模块 (ChartStrategies)
+
+**文件位置：** [chart_strategies.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/chart_strategies.py)
+
+模拟 17500.cn 的走势图分析逻辑。
+
+1. **定位分析 (PositionAnalyzer)**: 分析 20 个开奖位置（K01-K20）在排序后的数值规律。
+2. **余数分析 (RemainderAnalyzer)**: 提供 Mod 3 到 Mod 20 的全面余数路数分析。
+3. **分区分析 (ZoneAnalyzer)**: 支持多维度分区（4区/8区/10区）的分布平衡检测。
+4. **常用指标 (CommonChartAnalyzer)**: 和值尾、跨度尾、平均值尾等高阶趋势。
+
+---
+
+## 图论分析 (NumberGraphAnalyzer)
+
+**文件位置：** [number_graph_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/number_graph_analyzer.py)
+
+将号码关系抽象为复杂的网络拓扑结构。
+
+- **PageRank 节点重要性**: 识别网络中的"枢纽号码"。
+- **Louvain 社区检测**: 发现频繁共现的"号码团块"。
+- **加权 degree 分析**: 评估号码在整体网络中的关联强度。
+
+---
+
+## 位置交叉分析 (CrossPositionAnalyzer)
+
+**文件位置：** [cross_position_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/cross_position_analyzer.py)
+
+深入挖掘 20 个位置（k01-k20）之间的时序关联。
+
+- **位置协方差矩阵**: 识别跨位置的同步波动模式。
+- **动态间距分析**: 分析相邻位置（如 k05 与 k06）的平均跨度及其偏离。
+- **位置热点循环**: 追踪特定号码在特定位置的出现频率。
+
+---
+
+## 高级辅助系统
+
+### 置信度校准 (ConfidenceCalibrator)
+
+**文件位置：** [confidence_calibrator.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/confidence_calibrator.py)
+
+通过数学手段优化预测输出的可信度。
+
+- **温度缩放 (Temperature Scaling)**: 调节 Softmax 输出的平滑度，防止过拟合带来的盲目自信。
+- **动态权重管理**: 根据各模型（Transformer/XGBoost 等）的近 30 期表现自动分配权重。
+
+### 矩阵生成系统 (MatrixGenerator)
+
+**文件位置：** [matrix_generator.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/matrix_generator.py)
+
+实现专业的"旋转矩阵"缩水方案。
+
+- **10保9 方案**: 选 10 个号，若中 10 个保证一注中 9 个。
+- **贪心覆盖算法**: 在有限的注数内实现最大的概率覆盖。
+
+### 波色分析 (BoseAnalyzer)
+
+**文件位置：** [bose_analyzer.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/bose_analyzer.py)
+
+基于 17500.cn 的红/蓝/绿三色映射逻辑。
+
+- **色彩波动率**: 检测红蓝绿分布的失衡情况。
+- **均值回归预测**: 当某种色彩严重缺失时，预测其回补可能。
+
+---
+
+### 缩水过滤系统 (CommunityFilters)
+
+**文件位置：** [community_filters.py](file:///home/luolu/PycharmProjects/LotteryPredictor/strategies/community_filters.py)
+
+实现 17500.cn 等社区通用的"缩水工具"过滤逻辑。
+
+- **AC值/和值过滤**: 过滤掉在统计学上极不可能出现的号码组合。
+- **奇偶/大小比限制**: 确保组合符合大数定律的分布。
+- **重号/邻号控制**: 精细控制与历史开奖的关系。
+- **智能约束生成**: 根据历史概率自动推荐合理的过滤区间。
+
+---
+
+**文档版本**: 1.2.0
+**创建日期**: 2026-01-01
 **基于代码**: LotteryPredictor/strategies/
