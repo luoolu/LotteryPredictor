@@ -471,6 +471,190 @@ def generate_enhanced_report():
         
     lines.extend(["---", ""])
 
+    # NEW: 17500.cn Extended Statistics (同号/同尾/热号欲出)
+    # ==================================================
+    lines.extend([
+        "## 📈 17500.cn 扩展统计 (Extended Statistics)",
+        "",
+        "> 同号分析、同尾分析、热号欲出分析",
+        ""
+    ])
+    
+    # 1. Repeat Number Analysis (同号分析)
+    try:
+        repeat_analysis = jackpot_analyzer.get_repeat_analysis(30)
+        if repeat_analysis and 'last_repeat_count' in repeat_analysis:
+            lines.extend([
+                "### 🔄 同号分析 (Repeat Numbers)",
+                "",
+                f"- **上期同号个数**: {repeat_analysis['last_repeat_count']}",
+                f"- **同号值**: `{repeat_analysis['last_repeat_values']}`",
+                f"- **平均同号**: {repeat_analysis['avg_repeat_count']:.1f}",
+                f"- **同号走势**: `{repeat_analysis['repeat_count_trend']}`",
+                f"- **热门重复号**: `{repeat_analysis['hot_repeat_numbers'][:5]}`",
+                f"- **下期候选**: `{repeat_analysis['next_repeat_candidates']}`",
+                ""
+            ])
+    except Exception as e:
+        lines.append(f"同号分析失败: {e}")
+        lines.append("")
+
+    # 2. Same Tail Analysis (同尾分析)
+    try:
+        tail_analysis = jackpot_analyzer.get_same_tail_analysis(30)
+        if tail_analysis and 'last_group_count' in tail_analysis:
+            lines.extend([
+                "### 🔢 同尾分析 (Same Tail Groups)",
+                "",
+                f"- **上期同尾组数**: {tail_analysis['last_group_count']}",
+                f"- **上期同尾个数**: {tail_analysis['last_total_in_groups']}",
+            ])
+            
+            # Show last tail groups detail
+            if tail_analysis.get('last_tail_groups'):
+                for tail, nums in tail_analysis['last_tail_groups'].items():
+                    lines.append(f"  - 尾{tail}: `{sorted(nums)}`")
+            
+            lines.extend([
+                f"- **平均同尾组数**: {tail_analysis['avg_group_count']:.1f}",
+                f"- **热门尾数**: `{tail_analysis['hot_tails']}`",
+                f"- **冷门尾数**: `{tail_analysis['cold_tails']}`",
+                ""
+            ])
+    except Exception as e:
+        lines.append(f"同尾分析失败: {e}")
+        lines.append("")
+
+    # 3. Hot Number Expectation Analysis (热号欲出分析)
+    try:
+        hot_expect = jackpot_analyzer.get_hot_expectation_analysis(100)
+        if hot_expect and 'top_candidates' in hot_expect:
+            lines.extend([
+                "### 🔥 热号欲出分析 (Hot Number Expectation)",
+                "",
+                f"> 分析周期: {hot_expect['period']}期 | 频率权重: 0.4, 遗漏权重: 0.6",
+                "",
+                "| 号码 | 出现次数 | 遗漏期数 | 欲出指数 |",
+                "|------|----------|----------|----------|",
+            ])
+            
+            for candidate in hot_expect['top_candidates'][:10]:
+                lines.append(f"| {candidate['number']} | {candidate['frequency']} | {candidate['omission']} | {candidate['expectation_score']:.3f} |")
+            
+            lines.extend([
+                "",
+                f"**热号欲出推荐**: `{hot_expect['hot_numbers']}`",
+                ""
+            ])
+    except Exception as e:
+        lines.append(f"热号欲出分析失败: {e}")
+        lines.append("")
+        
+    lines.extend(["---", ""])
+
+    # NEW: 17500.cn Trend Pattern Analysis (升平降/对子对望/均值尾/字头)
+    # ==================================================================
+    lines.extend([
+        "## 📈 17500.cn 走势分析 (Trend Pattern Analysis)",
+        "",
+        "> 升平降趋势、对子号/对望号、均值尾、字头分析",
+        ""
+    ])
+    
+    try:
+        trend_analysis = jackpot_analyzer.get_trend_pattern_analysis()
+        trend_candidates = jackpot_analyzer.get_trend_candidates()
+        
+        if trend_analysis:
+            # 1. Rise/Fall/Flat Analysis (升平降分析)
+            trend_patterns = trend_analysis.get('trend_patterns', {})
+            if trend_patterns:
+                summary = trend_patterns.get('summary', {})
+                lines.extend([
+                    "### ↗️ 升平降趋势分析",
+                    "",
+                    f"- **总体动量**: {summary.get('overall_momentum', 0):.3f}",
+                    f"- **升/平/降比例**: {summary.get('total_rises', 0)}/{summary.get('total_flats', 0)}/{summary.get('total_falls', 0)}",
+                ])
+                
+                # Show streak positions
+                streak_positions = trend_patterns.get('streak_positions', {})
+                if streak_positions:
+                    streak_info = [f"第{pos}位({info['trend']}{info['streak_length']}连)" 
+                                   for pos, info in list(streak_positions.items())[:3]]
+                    lines.append(f"- **连续趋势位置**: {', '.join(streak_info)}")
+                lines.append("")
+            
+            # 2. Twin/Mirror Number Analysis (对子号/对望号分析)
+            special = trend_analysis.get('special_numbers', {})
+            special_omission = trend_analysis.get('special_omission', {})
+            if special:
+                lines.extend([
+                    "### 🎲 对子号/对望号分析",
+                    "",
+                    f"- **对子号 (11,22,33...)**: 命中率 {special.get('twin_hit_rate', 0)}/期",
+                    f"- **对望号 (18,27,36,45)**: 命中率 {special.get('mirror_hit_rate', 0)}/期",
+                    f"- **热门对子号**: `{special.get('hot_twins', [])}`",
+                ])
+                
+                if special_omission.get('overdue_twins'):
+                    lines.append(f"- **超期对子号**: `{special_omission['overdue_twins']}`")
+                
+                # Show recommendations
+                if trend_candidates.get('special_numbers'):
+                    special_rec = trend_candidates['special_numbers']
+                    if special_rec.get('recommended_twins'):
+                        lines.append(f"- **推荐对子号**: `{special_rec['recommended_twins']}`")
+                    if special_rec.get('recommended_mirrors'):
+                        lines.append(f"- **推荐对望号**: `{special_rec['recommended_mirrors']}`")
+                lines.append("")
+            
+            # 3. Mean Tail Analysis (均值尾分析)
+            mean_tail = trend_analysis.get('mean_tail', {})
+            if mean_tail:
+                lines.extend([
+                    "### 📊 均值尾分析",
+                    "",
+                    f"- **当前均值**: {mean_tail.get('current_mean', 0)} (尾数: {mean_tail.get('current_tail', 0)})",
+                    f"- **平均值**: {mean_tail.get('avg_mean', 0)}",
+                    f"- **热门均值尾**: `{mean_tail.get('hot_tails', [])}`",
+                    f"- **均值趋势**: {'↗️ 上升' if mean_tail.get('mean_trend') == 'rising' else '↘️ 下降'}",
+                    ""
+                ])
+            
+            # 4. Tens Digit Analysis (字头分析)
+            tens_digit = trend_analysis.get('tens_digit', {})
+            if tens_digit:
+                lines.extend([
+                    "### 🔢 字头分析 (十位数字)",
+                    "",
+                    f"- **热门字头**: `{tens_digit.get('hot_digits', [])}` (1-9, 10-19, ...)",
+                    f"- **冷门字头**: `{tens_digit.get('cold_digits', [])}`",
+                ])
+                
+                if trend_candidates.get('tens_digit', {}).get('recommended_numbers'):
+                    rec_nums = trend_candidates['tens_digit']['recommended_numbers'][:10]
+                    lines.append(f"- **冷字头候选**: `{rec_nums}`")
+                lines.append("")
+            
+            # 5. Tail Big/Small Analysis (尾数大小分析)
+            tail_size = trend_analysis.get('tail_size', {})
+            if tail_size:
+                lines.extend([
+                    "### ⚖️ 尾数大小分析",
+                    "",
+                    f"- **当前比例**: {tail_size.get('current_ratio', '10:10')} (小尾0-4 : 大尾5-9)",
+                    f"- **趋势**: {'🔥 小尾偏热' if tail_size.get('trend') == 'small_hot' else ('🔥 大尾偏热' if tail_size.get('trend') == 'big_hot' else '⚖️ 平衡')}",
+                    ""
+                ])
+            
+    except Exception as e:
+        lines.append(f"走势分析失败: {e}")
+        lines.append("")
+        
+    lines.extend(["---", ""])
+
+
     # NEW: Shrinkage Tool Analysis
     # ==========================
     lines.extend([

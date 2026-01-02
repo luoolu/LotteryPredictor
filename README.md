@@ -2,7 +2,7 @@
 
 基于深度学习和统计分析的KL8彩票预测系统，集成多种先进策略与优化算法。
 
-![Version](https://img.shields.io/badge/version-v1.2.1-blue)
+![Version](https://img.shields.io/badge/version-v1.3.0-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-Educational-orange)
 
@@ -81,7 +81,8 @@ LotteryPredictor/
 │   ├── wheeling_system.py         # 组合保证系统
 │   ├── relationship_analyzer.py   # 号码关系分析
 │   ├── external_features.py       # 外部特征 (日历/农历/节假日)
-│   └── reliability_scorer.py      # 可靠性评分
+│   ├── ReliabilityScorer.py       # 可靠性评分
+│   └── trend_pattern_analyzer.py  # 17500.cn 走势图分析 ⭐NEW
 │
 └── results/                       # 结果目录
     └── kl8/{YYYYMMDD}/
@@ -204,7 +205,13 @@ NUMBER_COLUMNS = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
 
 ## 🔄 版本历史
 
-### v1.2.1 (2026-01-02) - Current
+### v1.3.0 (2026-01-02) - Current
+
+- ✨ **17500.cn 走势图集成**: 升平降趋势、对子号/对望号、均值尾、字头分析、尾数大小走势
+- 📈 **集成 17500.cn 扩展统计**: 同号分析、同尾分析、热号欲出分析
+- 🧩 **JackpotAnalyzer 强化**: 深度整合走势图分析因子，提供更精准的号码推荐
+
+### v1.2.1 (2026-01-02)
 
 - 🛡️ **策略合理性审查**: 确认所有核心预测算法（超期/短期/回测）的有效性
 - 🎨 **波色分析修复**: 解决 BoseAnalyzer 初始化缺失导致的 AttributeError
@@ -252,7 +259,7 @@ Educational and Research Use Only
 
 ---
 
-**Version**: v1.2.1
+**Version**: v1.3.0
 **Last Updated**: 2026-01-02
 **Data Records**: 1821+ historical draws  
 **Strategies**: 15+ prediction modules

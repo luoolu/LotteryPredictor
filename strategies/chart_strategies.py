@@ -198,3 +198,237 @@ class CommonChartAnalyzer:
             'span_tail_trend': span_tails,
             'last_span_tail': span_tails[-1]
         }
+
+
+class RepeatNumberAnalyzer:
+    """
+    同号分析 (Repeat Number Analysis)
+    Tracks numbers that repeat between consecutive draws.
+    Based on 17500.cn/chart/kl8-tjb.html 同号个数/同号值 statistics.
+    """
+    
+    def __init__(self, df: pd.DataFrame):
+        self.df = df
+        self.all_draws = df[config.NUMBER_COLUMNS].values
+        
+    def analyze_repeats(self, lookback: int = 30) -> Dict:
+        """
+        Analyze repeat numbers between consecutive draws.
+        
+        Returns:
+            Dict with repeat counts, values, and hot repeat candidates.
+        """
+        recent_draws = self.all_draws[-lookback:]
+        
+        # Track repeat counts and values for each draw
+        repeat_counts = []
+        repeat_values_history = []
+        
+        for i in range(1, len(recent_draws)):
+            prev_draw = set(recent_draws[i-1])
+            curr_draw = set(recent_draws[i])
+            repeats = prev_draw & curr_draw
+            repeat_counts.append(len(repeats))
+            repeat_values_history.append(sorted(list(repeats)))
+        
+        # Current draw's repeats with previous draw
+        last_repeats = repeat_values_history[-1] if repeat_values_history else []
+        
+        # Identify hot repeat numbers (appear frequently as repeats)
+        all_repeats = []
+        for rv in repeat_values_history:
+            all_repeats.extend(rv)
+        repeat_frequency = Counter(all_repeats)
+        
+        # Calculate expected repeat candidates for next draw
+        # (Numbers in last draw that frequently appear as repeats)
+        last_draw = set(recent_draws[-1])
+        candidates = []
+        for num in last_draw:
+            if repeat_frequency.get(num, 0) >= 2:  # Appeared as repeat 2+ times
+                candidates.append((num, repeat_frequency[num]))
+        candidates.sort(key=lambda x: x[1], reverse=True)
+        
+        return {
+            'last_repeat_count': repeat_counts[-1] if repeat_counts else 0,
+            'last_repeat_values': [int(n) for n in last_repeats],
+            'avg_repeat_count': np.mean(repeat_counts) if repeat_counts else 0,
+            'repeat_count_trend': repeat_counts[-10:] if len(repeat_counts) >= 10 else repeat_counts,
+            'hot_repeat_numbers': [int(n) for n, _ in repeat_frequency.most_common(10)],
+            'next_repeat_candidates': [int(n) for n, _ in candidates[:5]]
+        }
+
+
+class SameTailAnalyzer:
+    """
+    同尾分析 (Same Tail Analysis)
+    Groups numbers with the same last digit (0-9).
+    Based on 17500.cn/chart/kl8-tjb.html 同尾个数/同尾组数 statistics.
+    """
+    
+    def __init__(self, df: pd.DataFrame):
+        self.df = df
+        self.all_draws = df[config.NUMBER_COLUMNS].values
+        
+    def analyze_same_tail(self, lookback: int = 30) -> Dict:
+        """
+        Analyze same-tail groups in recent draws.
+        
+        Returns:
+            Dict with tail group counts, sizes, and hot tail groups.
+        """
+        recent_draws = self.all_draws[-lookback:]
+        
+        # Track same-tail statistics for each draw
+        tail_group_counts = []  # Number of groups with 2+ same-tail numbers
+        tail_total_counts = []  # Total numbers that share tails with others
+        
+        for draw in recent_draws:
+            tail_counter = Counter(n % 10 for n in draw)
+            # Groups with 2+ numbers
+            groups_with_multiple = sum(1 for c in tail_counter.values() if c >= 2)
+            total_in_groups = sum(c for c in tail_counter.values() if c >= 2)
+            
+            tail_group_counts.append(groups_with_multiple)
+            tail_total_counts.append(total_in_groups)
+        
+        # Analyze last draw in detail
+        last_draw = recent_draws[-1]
+        last_tail_counter = Counter(n % 10 for n in last_draw)
+        last_tail_groups = {}
+        for tail, count in last_tail_counter.items():
+            if count >= 2:
+                last_tail_groups[tail] = [n for n in last_draw if n % 10 == tail]
+        
+        # Calculate hot tails across all draws
+        all_tail_counts = Counter()
+        for draw in recent_draws:
+            for num in draw:
+                all_tail_counts[num % 10] += 1
+        
+        hot_tails = [int(t) for t, _ in all_tail_counts.most_common(5)]
+        cold_tails = [int(t) for t, c in all_tail_counts.most_common()[-3:]]
+        
+        # Convert last_tail_groups values to native int
+        last_tail_groups_converted = {
+            int(tail): [int(n) for n in nums] 
+            for tail, nums in last_tail_groups.items()
+        }
+        
+        return {
+            'last_group_count': tail_group_counts[-1] if tail_group_counts else 0,
+            'last_total_in_groups': tail_total_counts[-1] if tail_total_counts else 0,
+            'last_tail_groups': last_tail_groups_converted,
+            'avg_group_count': np.mean(tail_group_counts) if tail_group_counts else 0,
+            'group_count_trend': tail_group_counts[-10:] if len(tail_group_counts) >= 10 else tail_group_counts,
+            'hot_tails': hot_tails,
+            'cold_tails': cold_tails,
+            'tail_distribution': {int(k): v for k, v in all_tail_counts.items()}
+        }
+
+
+class HotNumberExpectationAnalyzer:
+    """
+    热号欲出分析 (Hot Number Expectation Analysis)
+    Predicts numbers likely to appear based on frequency + omission.
+    Based on 17500.cn/tool/kl8-hot.html algorithm.
+    
+    热号欲出指数 = 出现次数权重 + 遗漏期数权重
+    """
+    
+    def __init__(self, df: pd.DataFrame):
+        self.df = df
+        self.all_draws = df[config.NUMBER_COLUMNS].values
+        
+    def analyze_hot_expectation(self, period: int = 100, freq_weight: float = 0.4, 
+                                 omission_weight: float = 0.6) -> Dict:
+        """
+        Calculate hot-number expectation scores.
+        
+        Args:
+            period: Number of recent draws to analyze
+            freq_weight: Weight for frequency factor
+            omission_weight: Weight for omission factor
+        
+        Returns:
+            Dict with expectation rankings and scores.
+        """
+        recent_draws = self.all_draws[-period:]
+        
+        # Calculate frequency for each number
+        frequency = Counter()
+        for draw in recent_draws:
+            for num in draw:
+                frequency[num] += 1
+        
+        # Calculate current omission (期数 since last appearance)
+        omission = {}
+        last_draw_set = set(recent_draws[-1])
+        
+        for num in range(1, 81):
+            if num in last_draw_set:
+                omission[num] = 0
+            else:
+                # Find when it last appeared
+                for i in range(len(recent_draws) - 2, -1, -1):
+                    if num in recent_draws[i]:
+                        omission[num] = len(recent_draws) - 1 - i
+                        break
+                else:
+                    omission[num] = period  # Not appeared in period
+        
+        # Normalize scores
+        max_freq = max(frequency.values()) if frequency else 1
+        max_omission = max(omission.values()) if omission else 1
+        
+        # Calculate expectation index
+        expectation_scores = {}
+        for num in range(1, 81):
+            freq_score = frequency.get(num, 0) / max_freq
+            omission_score = omission.get(num, 0) / max_omission
+            
+            # 热号欲出指数: high frequency + moderate-high omission = likely to appear
+            expectation_scores[num] = (freq_score * freq_weight + 
+                                        omission_score * omission_weight)
+        
+        # Rank by expectation score
+        ranked = sorted(expectation_scores.items(), key=lambda x: x[1], reverse=True)
+        
+        # Top candidates with details
+        top_candidates = []
+        for num, score in ranked[:20]:
+            top_candidates.append({
+                'number': num,
+                'frequency': frequency.get(num, 0),
+                'omission': omission.get(num, 0),
+                'expectation_score': round(score, 3)
+            })
+        
+        return {
+            'period': period,
+            'top_candidates': top_candidates,
+            'hot_numbers': [c['number'] for c in top_candidates[:10]],
+            'expectation_scores': {num: round(score, 3) for num, score in ranked[:30]}
+        }
+    
+    def get_multi_code_rankings(self, period: int = 100) -> Dict:
+        """
+        Get 1-code to 5-code hot number rankings (similar to 17500.cn).
+        
+        Returns:
+            Dict with rankings for 1-5 code combinations.
+        """
+        from itertools import combinations
+        
+        expectation = self.analyze_hot_expectation(period)
+        top_numbers = expectation['hot_numbers']
+        
+        rankings = {
+            '1_code': top_numbers[:10],
+            '2_code': list(combinations(top_numbers[:8], 2))[:10],
+            '3_code': list(combinations(top_numbers[:7], 3))[:10],
+            '4_code': list(combinations(top_numbers[:6], 4))[:5],
+            '5_code': list(combinations(top_numbers[:6], 5))[:3]
+        }
+        
+        return rankings

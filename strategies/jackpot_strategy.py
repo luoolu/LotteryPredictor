@@ -807,11 +807,17 @@ class JackpotAnalyzer:
             
         # Chart Strategies (17500.cn)
         try:
-            from strategies.chart_strategies import PositionAnalyzer, RemainderAnalyzer, ZoneAnalyzer, CommonChartAnalyzer
+            from strategies.chart_strategies import (
+                PositionAnalyzer, RemainderAnalyzer, ZoneAnalyzer, CommonChartAnalyzer,
+                RepeatNumberAnalyzer, SameTailAnalyzer, HotNumberExpectationAnalyzer
+            )
             self.position_analyzer = PositionAnalyzer(data_processor.df)
             self.remainder_analyzer = RemainderAnalyzer(data_processor.df)
             self.zone_analyzer = ZoneAnalyzer(data_processor.df)
             self.common_chart_analyzer = CommonChartAnalyzer(data_processor.df)
+            self.repeat_analyzer = RepeatNumberAnalyzer(data_processor.df)
+            self.same_tail_analyzer = SameTailAnalyzer(data_processor.df)
+            self.hot_expectation_analyzer = HotNumberExpectationAnalyzer(data_processor.df)
             self.has_chart_strategies = True
         except Exception as e:
             print(f"Failed to load Chart Strategies: {e}")
@@ -845,6 +851,16 @@ class JackpotAnalyzer:
             print(f"Failed to load Bose Analyzer: {e}")
             self.bose_analyzer = None
             self.has_bose_analyzer = False
+
+        # Trend Pattern Integrator (17500.cn 走势图分析: 升平降/对子对望/均值尾/字头)
+        try:
+            from strategies.trend_pattern_analyzer import TrendPatternIntegrator
+            self.trend_pattern_integrator = TrendPatternIntegrator(data_processor.df)
+            self.has_trend_patterns = True
+        except Exception as e:
+            print(f"Failed to load Trend Pattern Integrator: {e}")
+            self.trend_pattern_integrator = None
+            self.has_trend_patterns = False
 
         # 基于研究结果精简：移除低贡献因子，强化核心因子
         # 新增: zhihu_optimization (知乎策略优化)
@@ -1602,6 +1618,112 @@ class JackpotAnalyzer:
             
         insights = self.bose_analyzer.analyze_recent_draws(10)
         return insights
+    
+    def get_repeat_analysis(self, lookback: int = 30) -> Dict:
+        """
+        获取同号分析 (Repeat Number Analysis)
+        基于17500.cn统计表中的同号个数/同号值指标
+        """
+        if not self.has_chart_strategies:
+            return {}
+        
+        try:
+            return self.repeat_analyzer.analyze_repeats(lookback)
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def get_same_tail_analysis(self, lookback: int = 30) -> Dict:
+        """
+        获取同尾分析 (Same Tail Analysis)
+        基于17500.cn统计表中的同尾个数/同尾组数指标
+        """
+        if not self.has_chart_strategies:
+            return {}
+        
+        try:
+            return self.same_tail_analyzer.analyze_same_tail(lookback)
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def get_hot_expectation_analysis(self, period: int = 100) -> Dict:
+        """
+        获取热号欲出分析 (Hot Number Expectation Analysis)
+        基于17500.cn热号欲出分析工具的算法
+        """
+        if not self.has_chart_strategies:
+            return {}
+        
+        try:
+            return self.hot_expectation_analyzer.analyze_hot_expectation(period)
+        except Exception as e:
+            return {'error': str(e)}
+
+    def get_trend_pattern_analysis(self) -> Dict:
+        """
+        获取17500.cn走势图趋势分析 (Trend Pattern Analysis)
+        
+        包括:
+        - 升平降趋势分析
+        - 对子号/对望号分析
+        - 均值尾分析
+        - 字头分析
+        - 尾数大小分析
+        - 和跨尾分析
+        """
+        if not self.has_trend_patterns:
+            return {}
+        
+        try:
+            return self.trend_pattern_integrator.get_comprehensive_trend_analysis()
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def get_trend_candidates(self) -> Dict:
+        """
+        获取基于趋势分析的候选号码
+        
+        Returns:
+            包含各类趋势分析推荐号码的字典
+        """
+        if not self.has_trend_patterns:
+            return {}
+        
+        try:
+            return self.trend_pattern_integrator.get_trend_candidates()
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def get_special_number_recommendations(self) -> Dict:
+        """
+        获取特殊号码(对子号/对望号)推荐
+        
+        Returns:
+            包含推荐的对子号和对望号
+        """
+        if not self.has_trend_patterns:
+            return {'recommended_twins': [], 'recommended_mirrors': []}
+        
+        try:
+            candidates = self.trend_pattern_integrator.get_trend_candidates()
+            return candidates.get('special_numbers', {})
+        except Exception as e:
+            return {'error': str(e)}
+    
+    def format_trend_pattern_report_section(self) -> str:
+        """
+        生成趋势分析报告段落
+        
+        Returns:
+            Markdown 格式的趋势分析报告
+        """
+        if not self.has_trend_patterns:
+            return ""
+        
+        try:
+            return self.trend_pattern_integrator.format_trend_report()
+        except Exception as e:
+            return f"<!-- Trend Pattern Report Error: {e} -->"
+
     
     def _get_ml_model_scores(self) -> Dict[int, float]:
         """
