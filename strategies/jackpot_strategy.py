@@ -816,9 +816,6 @@ class JackpotAnalyzer:
         except Exception as e:
             print(f"Failed to load Chart Strategies: {e}")
             self.has_chart_strategies = False
-        except Exception as e:
-            print(f"Failed to load Chart Strategies: {e}")
-            self.has_chart_strategies = False
 
         # Community Filters (Shrinkage Tool)
         try:
@@ -838,6 +835,17 @@ class JackpotAnalyzer:
         except Exception as e:
             print(f"Failed to load Matrix Generator: {e}")
             self.has_matrix_generator = False
+
+        # Bose Analyzer (Color Wave)
+        try:
+            from strategies.bose_analyzer import BoseAnalyzer
+            self.bose_analyzer = BoseAnalyzer(data_processor.df)
+            self.has_bose_analyzer = True
+        except Exception as e:
+            print(f"Failed to load Bose Analyzer: {e}")
+            self.bose_analyzer = None
+            self.has_bose_analyzer = False
+
         # 基于研究结果精简：移除低贡献因子，强化核心因子
         # 新增: zhihu_optimization (知乎策略优化)
         self.factor_weights = {
@@ -1583,10 +1591,6 @@ class JackpotAnalyzer:
             'tickets': tickets_10_9,
             'guarantee': '10保9'
         }
-        
-        return rec
-
-    
         return rec
 
     def get_bose_insights(self) -> Dict:

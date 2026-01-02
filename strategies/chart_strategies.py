@@ -186,10 +186,10 @@ class CommonChartAnalyzer:
         
         for draw in recent_draws:
             s = np.sum(draw)
-            sum_tails.append(s % 10)
+            sum_tails.append(int(s % 10))
             
             span = np.max(draw) - np.min(draw)
-            span_tails.append(span % 10)
+            span_tails.append(int(span % 10))
             
         return {
             'sum_tail_trend': sum_tails,
