@@ -2,7 +2,7 @@
 
 基于深度学习和统计分析的KL8彩票预测系统，集成多种先进策略与优化算法。
 
-![Version](https://img.shields.io/badge/version-v1.2.0-blue)
+![Version](https://img.shields.io/badge/version-v1.2.1-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-Educational-orange)
 
@@ -204,7 +204,14 @@ NUMBER_COLUMNS = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
 
 ## 🔄 版本历史
 
-### v1.2.0 (2026-01-01) - Current
+### v1.2.1 (2026-01-02) - Current
+
+- 🛡️ **策略合理性审查**: 确认所有核心预测算法（超期/短期/回测）的有效性
+- 🎨 **波色分析修复**: 解决 BoseAnalyzer 初始化缺失导致的 AttributeError
+- 🔢 **类型安全优化**: 修正统计报告中 `np.int64` 类型溢出/显示异常问题
+- 🧹 **代码质量提升**: 移除重复的异常处理块及重复的 return 语句
+
+### v1.2.0 (2026-01-01)
 
 - ✨ 集成 10+ 高级预测模块（波色、图论、置信度校准等）
 - 🎯 新增 17500.cn 四阶完美幻方分析（杨辉/安溪文房/耆那神庙）
@@ -245,7 +252,7 @@ Educational and Research Use Only
 
 ---
 
-**Version**: v1.2.0
-**Last Updated**: 2026-01-01
+**Version**: v1.2.1
+**Last Updated**: 2026-01-02
 **Data Records**: 1821+ historical draws  
 **Strategies**: 15+ prediction modules
