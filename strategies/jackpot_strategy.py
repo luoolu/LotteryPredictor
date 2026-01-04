@@ -862,6 +862,16 @@ class JackpotAnalyzer:
             self.trend_pattern_integrator = None
             self.has_trend_patterns = False
 
+        # Statistics 17500 Analyzer (17500.cn 欲出几率/热号欲出/同尾组合/投资价值)
+        try:
+            from strategies.statistics_17500 import Statistics17500Analyzer
+            self.stats_17500 = Statistics17500Analyzer(data_processor.df)
+            self.has_stats_17500 = True
+        except Exception as e:
+            print(f"Failed to load Statistics 17500 Analyzer: {e}")
+            self.stats_17500 = None
+            self.has_stats_17500 = False
+
         # 基于研究结果精简：移除低贡献因子，强化核心因子
         # 新增: zhihu_optimization (知乎策略优化)
         self.factor_weights = {
@@ -1655,6 +1665,28 @@ class JackpotAnalyzer:
         
         try:
             return self.hot_expectation_analyzer.analyze_hot_expectation(period)
+        except Exception as e:
+            return {'error': str(e)}
+
+    def get_stats_17500_analysis(self) -> Dict:
+        """
+        获取17500.cn统计分析方法的综合结果
+        
+        包括:
+        - 欲出几率 (Expectation Probability)
+        - 热号欲出得分 (Hot Expectation Score)
+        - 同尾组合分析 (Same Tail Grouping)
+        - 投资价值 (Investment Value)
+        - 连出号追踪 (Consecutive Appearances)
+        
+        Returns:
+            Dict with comprehensive 17500.cn statistics analysis
+        """
+        if not self.has_stats_17500:
+            return {}
+        
+        try:
+            return self.stats_17500.get_comprehensive_17500_analysis()
         except Exception as e:
             return {'error': str(e)}
 

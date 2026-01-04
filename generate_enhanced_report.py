@@ -552,6 +552,114 @@ def generate_enhanced_report():
         
     lines.extend(["---", ""])
 
+    # NEW: 17500.cn Statistics Analysis (欲出几率/热号欲出/同尾/投资价值)
+    # ================================================================
+    lines.extend([
+        "## 📊 17500.cn 核心统计分析 (Core Statistics)",
+        "",
+        "> 基于17500.cn方法论：欲出几率、热号欲出得分、同尾组合、投资价值、连出号",
+        ""
+    ])
+    
+    try:
+        stats_17500 = jackpot_analyzer.get_stats_17500_analysis()
+        
+        if stats_17500 and 'expectation_probability' in stats_17500:
+            # 1. Expectation Probability (欲出几率)
+            exp_prob = stats_17500['expectation_probability']
+            lines.extend([
+                "### 📈 欲出几率 (Expectation Probability)",
+                "",
+                "> 公式: 当前遗漏 / 平均遗漏，>1.0为过期，>2.0为严重过期",
+                "",
+                "| 号码 | 当前遗漏 | 平均遗漏 | 欲出几率 |",
+                "|------|----------|----------|----------|",
+            ])
+            for num, prob in exp_prob.get('top_10', []):
+                status = "🔥" if prob > 2.0 else ("⚠️" if prob > 1.0 else "")
+                lines.append(f"| {num} | - | - | {prob:.3f} {status} |")
+            
+            critical = exp_prob.get('critical_numbers', [])
+            if critical:
+                lines.append(f"\n**严重过期号码 (>2.0)**: `{critical[:10]}`")
+            lines.append("")
+            
+            # 2. Hot Expectation Score (热号欲出得分)
+            hot_exp = stats_17500.get('hot_expectation', {})
+            if hot_exp.get('top_10'):
+                lines.extend([
+                    "### 🔥 热号欲出得分 (Hot Expectation Score)",
+                    "",
+                    "> 公式: 频率 + 当前遗漏 (综合热度与遗漏)",
+                    "",
+                    "| 号码 | 得分 |",
+                    "|------|------|",
+                ])
+                for num, score in hot_exp['top_10'][:8]:
+                    lines.append(f"| {num} | {score:.1f} |")
+                lines.append("")
+            
+            # 3. Same Tail Grouping (同尾组合)
+            tail_groups = stats_17500.get('same_tail_groups', {})
+            if tail_groups.get('cold_tails'):
+                lines.extend([
+                    "### 🎯 同尾爆发预测 (Same Tail Explosion)",
+                    "",
+                    "> 尾数分组(0-9)，冷门尾数可能爆发",
+                    "",
+                ])
+                cold_tails = tail_groups['cold_tails']
+                for tail, prob in cold_tails[:5]:
+                    lines.append(f"- **尾数{tail}** 爆发概率: {prob:.3f}")
+                
+                explosion_nums = tail_groups.get('explosion_candidates', [])
+                if explosion_nums:
+                    lines.append(f"\n**爆发候选号码**: `{explosion_nums[:10]}`")
+                lines.append("")
+            
+            # 4. Investment Value (投资价值)
+            investment = stats_17500.get('investment_value', {})
+            if investment.get('top_10'):
+                lines.extend([
+                    "### 💰 投资价值 (Investment Value)",
+                    "",
+                    "> 数值>1.0表示遗漏超过理论预期，投资价值高",
+                    "",
+                ])
+                high_value = [f"{n}({v:.2f})" for n, v in investment['top_10'] if v > 1.0]
+                if high_value:
+                    lines.append(f"**高价值号码**: `{', '.join(high_value)}`")
+                lines.append("")
+            
+            # 5. Consecutive Numbers (连出号)
+            consecutive = stats_17500.get('consecutive_numbers', {})
+            if consecutive:
+                lines.extend([
+                    "### 🔄 连出号追踪 (Consecutive Appearances)",
+                    "",
+                ])
+                consec_list = [f"{n}({streak}连)" for n, streak in sorted(consecutive.items(), key=lambda x: x[1], reverse=True)[:8]]
+                lines.append(f"**连续出现号码**: `{', '.join(consec_list)}`")
+                lines.append("")
+            
+            # 6. Multi-Strategy Intersection
+            intersection = stats_17500.get('multi_strategy_intersection', [])
+            if intersection:
+                lines.extend([
+                    "### ⭐ 多策略交集推荐",
+                    "",
+                    f"**核心推荐号码**: `{intersection[:15]}`",
+                    "",
+                    "> 以上号码同时符合欲出几率、热号欲出、投资价值中的2项以上",
+                    ""
+                ])
+                
+    except Exception as e:
+        lines.append(f"17500统计分析失败: {e}")
+        lines.append("")
+        
+    lines.extend(["---", ""])
+
     # NEW: 17500.cn Trend Pattern Analysis (升平降/对子对望/均值尾/字头)
     # ==================================================================
     lines.extend([
