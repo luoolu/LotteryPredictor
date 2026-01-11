@@ -799,11 +799,38 @@ class JackpotAnalyzer:
         
         try:
             from strategies.zhihu_strategy_optimizer import ZhihuStrategyOptimizer
-            self.zhihu_optimizer = ZhihuStrategyOptimizer(self.all_numbers)
+            self.zhihu_optimizer = ZhihuStrategyOptimizer(data_processor.df)
             self.has_zhihu_optimizer = True
-        except Exception as e:
+        except ImportError:
             self.zhihu_optimizer = None
             self.has_zhihu_optimizer = False
+            
+        try:
+            from strategies.zhihu_strategy_optimizer import DynamicKillSelector, PairOmissionAnalyzer
+            self.dynamic_kill_selector = DynamicKillSelector(data_processor.df[config.NUMBER_COLUMNS].values)
+            self.pair_omission_analyzer = PairOmissionAnalyzer(data_processor.df[config.NUMBER_COLUMNS].values)
+            self.has_zhihu_advanced = True
+        except ImportError:
+            self.dynamic_kill_selector = None
+            self.pair_omission_analyzer = None
+            self.has_zhihu_advanced = False
+
+        try:
+            from strategies.cdm_analyzer import CDMAnalyzer
+            self.cdm_analyzer = CDMAnalyzer(data_processor.df)
+            self.has_cdm = True
+            self.cdm_analyzer.fit()
+        except ImportError:
+            self.cdm_analyzer = None
+            self.has_cdm = False
+            
+        try:
+            from strategies.math_reality_check import MathRealityFilter
+            self.math_filter = MathRealityFilter()
+            self.has_math_filter = True
+        except ImportError:
+            self.math_filter = None
+            self.has_math_filter = False
             
         # Chart Strategies (17500.cn)
         try:
@@ -2034,7 +2061,7 @@ class JackpotAnalyzer:
         short_rec, _ = self.short_term_strategy.get_short_term_recommendation(3, 20)
         
         # Initialize combined scores
-        scores = Counter()
+        final_scores = Counter()
         
         # 获取杀号候选 (排除低置信度号码)
         elimination = self._get_elimination_candidates(k=8)
@@ -2042,12 +2069,12 @@ class JackpotAnalyzer:
         # 1. 超期策略 (weight: 0.25)
         for i, num in enumerate(overdue_rec):
             if num not in elimination:
-                scores[num] += (20 - i) * self.factor_weights['overdue']
+                final_scores[num] += (20 - i) * self.factor_weights['overdue']
         
         # 2. 短期热号 (weight: 0.20)
         for i, num in enumerate(short_rec):
             if num not in elimination:
-                scores[num] += (20 - i) * self.factor_weights['short_term']
+                final_scores[num] += (20 - i) * self.factor_weights['short_term']
         
         # 3. Ensemble Fusion (weight: 0.20)
         ensemble_scores = {}
@@ -2055,7 +2082,7 @@ class JackpotAnalyzer:
             try:
                 ensemble_scores, _ = self.ensemble_fusion.get_ensemble_prediction()
                 for num in range(1, 81):
-                    scores[num] += ensemble_scores.get(num, 0) * 4.0  # Scale to ~0-4
+                    final_scores[num] += ensemble_scores.get(num, 0) * 4.0  # Scale to ~0-4
             except Exception:
                 pass
         
@@ -2063,14 +2090,14 @@ class JackpotAnalyzer:
         pso_scores = {}
         if self.has_pso:
             try:
-                base_scores = {n: scores[n] for n in range(1, 81)}
+                base_scores = {n: final_scores[n] for n in range(1, 81)}
                 pso_results = self.pso_optimizer.optimize(base_scores, n_results=3)
                 for nums, fitness in pso_results:
                     for num in nums:
                         pso_scores[num] = pso_scores.get(num, 0) + 1
                 max_pso = max(pso_scores.values()) if pso_scores else 1
                 for num in pso_scores:
-                    scores[num] += (pso_scores[num] / max_pso) * 3.0
+                    final_scores[num] += (pso_scores[num] / max_pso) * 3.0
             except Exception:
                 pass
         
@@ -2082,7 +2109,7 @@ class JackpotAnalyzer:
                 # Breakdown scores for specific weights if possible, or trust comprehensive
                 # Comprehensive now includes Gap Variance and LLN
                 for num in range(1, 81):
-                    scores[num] += adv_scores.get(num, 0) * 3.5 # Slightly increased weight
+                    final_scores[num] += adv_scores.get(num, 0) * 3.5 # Slightly increased weight
             except Exception:
                 pass
         
@@ -2092,15 +2119,15 @@ class JackpotAnalyzer:
                 sum_analysis = self.advanced_stats.analyze_sum_value()
                 target_sum = sum_analysis['optimal_target']
                 # Prefer numbers that help reach target sum
-                current_top = sorted(scores.keys(), key=lambda x: scores[x], reverse=True)[:20]
+                current_top = sorted(final_scores.keys(), key=lambda x: final_scores[x], reverse=True)[:20]
                 current_sum = sum(current_top[:10])
                 diff = target_sum - current_sum
                 if diff > 0:  # Need higher numbers
                     for num in range(41, 81):
-                        scores[num] += 0.5
+                        final_scores[num] += 0.5
                 elif diff < 0:  # Need lower numbers
                     for num in range(1, 41):
-                        scores[num] += 0.5
+                        final_scores[num] += 0.5
             except Exception:
                 pass
         
@@ -2110,14 +2137,14 @@ class JackpotAnalyzer:
                 odd_analysis = self.advanced_stats.analyze_odd_even()
                 target_odd = odd_analysis['recommended_odd']
                 # Count current odd numbers in top picks
-                current_top = sorted(scores.keys(), key=lambda x: scores[x], reverse=True)[:10]
+                current_top = sorted(final_scores.keys(), key=lambda x: final_scores[x], reverse=True)[:10]
                 current_odd = sum(1 for n in current_top if n % 2 == 1)
                 if current_odd < target_odd:
                     for num in [n for n in range(1, 81) if n % 2 == 1]:
-                        scores[num] += 0.3
+                        final_scores[num] += 0.3
                 elif current_odd > target_odd:
                     for num in [n for n in range(1, 81) if n % 2 == 0]:
-                        scores[num] += 0.3
+                        final_scores[num] += 0.3
             except Exception:
                 pass
         
@@ -2126,7 +2153,7 @@ class JackpotAnalyzer:
             try:
                 adjacent = self.advanced_stats.analyze_adjacent_numbers()
                 for num in adjacent['current_adjacent_candidates']:
-                    scores[num] += 1.0
+                    final_scores[num] += 1.0
             except Exception:
                 pass
         
@@ -2135,26 +2162,26 @@ class JackpotAnalyzer:
             try:
                 pattern_scores = self.advanced_stats.get_pattern_based_candidates()
                 for num in range(1, 81):
-                    scores[num] += pattern_scores.get(num, 0) * 1.0
+                    final_scores[num] += pattern_scores.get(num, 0) * 1.0
             except Exception:
                 pass
         
         # 10. Zone Balance Adjustment (weight: 0.05)
         zone_scores = self._get_zone_balance_scores()
         for num in range(1, 81):
-            scores[num] += zone_scores[num] * 1.0
+            final_scores[num] += zone_scores[num] * 1.0
         
         # 11. Critical overdue bonus
         critical = self.overdue_strategy.find_critical_overdue_numbers()
         for n in critical:
-            scores[n.number] += 2
+            final_scores[n.number] += 2
         
         # 12. Recent draw penalty (avoid recently frequent)
         recent_draws = self._analyze_recent_draws()
         for num in range(1, 81):
             # Small bonus for balanced recent appearance
             if 0.2 <= recent_draws[num] <= 0.6:
-                scores[num] += 0.5
+                final_scores[num] += 0.5
         
         # 13. External Features (日历/农历/节假日) (weight: 0.05)
         external_scores = {}
@@ -2164,12 +2191,36 @@ class JackpotAnalyzer:
                 today = date.today()
                 external_scores = self.external_features.get_pattern_scores(today)
                 for num in range(1, 81):
-                    scores[num] += external_scores.get(num, 0) * 1.0
+                    final_scores[num] += external_scores.get(num, 0) * 1.0
             except Exception:
                 pass
+
+        # 14. Zhihu Optimizer
+        if self.has_zhihu_optimizer:
+            try:
+                zhihu_preds = self.zhihu_optimizer.predict()
+                for num, prob in zhihu_preds.items():
+                    final_scores[num] += prob * 3.0  # High weight for Zhihu logic
+            except Exception as e:
+                print(f"Error in Zhihu optimizer: {e}")
+
+        # 15. CDM Model Scores
+        if self.has_cdm:
+            try:
+                # CDM Probs are already normalized sum=1. Scale up.
+                # 3.0 weight similar to Zhihu
+                for num, prob in self.cdm_analyzer.predicted_probs.items():
+                    final_scores[num] += prob * 80.0 * 2.5 
+            except Exception as e:
+                print(f"Error in CDM analyzer: {e}")
+        
+        # Normalize final scores to 0-1 range
+        max_score = max(final_scores.values()) if final_scores else 1
+        for num in final_scores:
+            final_scores[num] /= max_score
         
         # Sort candidates
-        sorted_nums = sorted(scores.keys(), key=lambda x: scores[x], reverse=True)
+        sorted_nums = sorted(final_scores.keys(), key=lambda x: final_scores[x], reverse=True)
         
         # Ensure balanced zone distribution (每区至少2个)
         picked = []
@@ -2197,21 +2248,37 @@ class JackpotAnalyzer:
                     picked.append(num)
                     zone_counts[zone_idx] += 1
         
-        # Collect analysis
+        # Prepare sets for analysis
+        overdue_set = set(overdue_rec[:10])
+        short_set = set(short_rec[:10])
+        critical_set = {n.number for n in critical}
+
+        # Math Reality Check
+        reality_score = 1.0
+        reality_warnings = []
+        if self.has_math_filter:
+            reality_score, reality_warnings = self.math_filter.assess_reasonability(picked)
+
+        # Final Analysis
         analysis = {
-            'overdue_contribution': len(set(picked).intersection(set(overdue_rec[:10]))),
-            'short_term_contribution': len(set(picked).intersection(set(short_rec[:10]))),
-            'critical_in_pick': len(set(picked).intersection({n.number for n in critical})),
+            'scores': {n: round(final_scores[n], 2) for n in picked},
+            'overdue_contribution': len(set(picked).intersection(overdue_set)),
+            'short_term_contribution': len(set(picked).intersection(short_set)),
+            'critical_in_pick': len(set(picked).intersection(critical_set)),
             'ensemble_contribution': sum(1 for p in picked if ensemble_scores.get(p, 0) > 0.5) if ensemble_scores else 0,
             'pso_contribution': sum(1 for p in picked if p in pso_scores) if pso_scores else 0,
             'advanced_stats_contribution': sum(1 for p in picked if adv_scores.get(p, 0) > 0.5) if adv_scores else 0,
             'external_features_contribution': sum(1 for p in picked if external_scores.get(p, 0) > 0.5) if external_scores else 0,
+            'zhihu_contribution': sum(1 for p in picked if self.has_zhihu_optimizer and self.zhihu_optimizer.predict().get(p, 0) > 0.5),
+            'cdm_contribution': sum(1 for p in picked if self.has_cdm and self.cdm_analyzer.predicted_probs.get(p, 0) > 0.01),
+            'math_reality_score': reality_score,
+            'math_warnings': reality_warnings,
             'zone_distribution': zone_counts,
             'weights': {
                 'overdue': 0.15, 'short_term': 0.10, 'ensemble': 0.20,
                 'pso': 0.15, 'advanced_stats': 0.15, 'sum_value': 0.05,
                 'odd_even': 0.05, 'adjacent': 0.05, 'pattern': 0.05, 'zone': 0.05,
-                'external': 0.05
+                'external': 0.05, 'zhihu': 0.05, 'cdm': 0.05
             },
             'modules_active': {
                 'ensemble': self.has_ensemble,
@@ -2219,7 +2286,9 @@ class JackpotAnalyzer:
                 'advanced_stats': self.has_advanced_stats,
                 'wheeling': self.has_wheeling,
                 'external_features': self.has_external_features,
-                'zhihu_optimizer': self.has_zhihu_optimizer
+                'zhihu_optimizer': self.has_zhihu_optimizer,
+                'cdm': self.has_cdm,
+                'math_filter': self.has_math_filter
             }
         }
         

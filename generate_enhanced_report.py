@@ -25,6 +25,7 @@ from data_processor import DataProcessor
 from strategies.jackpot_strategy import JackpotAnalyzer
 from strategies.advanced_lottery_analyzer import AdvancedLotteryAnalyzer
 from strategies.advanced_stats import AdvancedStatisticalAnalyzer
+from strategies.comprehensive_betting_advisor import ComprehensiveBettingAdvisor
 
 
 def load_previous_predictions(date_str: str) -> dict:
@@ -575,9 +576,16 @@ def generate_enhanced_report():
                 "| 号码 | 当前遗漏 | 平均遗漏 | 欲出几率 |",
                 "|------|----------|----------|----------|",
             ])
-            for num, prob in exp_prob.get('top_10', []):
-                status = "🔥" if prob > 2.0 else ("⚠️" if prob > 1.0 else "")
-                lines.append(f"| {num} | - | - | {prob:.3f} {status} |")
+            # Use detailed data if available, otherwise fall back to simple format
+            details = exp_prob.get('top_10_details', [])
+            if details:
+                for item in details:
+                    status = "🔥" if item['probability'] > 2.0 else ("⚠️" if item['probability'] > 1.0 else "")
+                    lines.append(f"| {item['number']} | {item['current_omission']} | {item['average_omission']:.1f} | {item['probability']:.3f} {status} |")
+            else:
+                for num, prob in exp_prob.get('top_10', []):
+                    status = "🔥" if prob > 2.0 else ("⚠️" if prob > 1.0 else "")
+                    lines.append(f"| {num} | - | - | {prob:.3f} {status} |")
             
             critical = exp_prob.get('critical_numbers', [])
             if critical:
@@ -716,6 +724,52 @@ def generate_enhanced_report():
                     if special_rec.get('recommended_mirrors'):
                         lines.append(f"- **推荐对望号**: `{special_rec['recommended_mirrors']}`")
                 lines.append("")
+        
+        # CDM Model & Math Reality Analysis (New)
+        if hasattr(jackpot_analyzer, 'cdm_analyzer') and jackpot_analyzer.has_cdm:
+            try:
+                cycle_data = jackpot_analyzer.cdm_analyzer.analyze_performance_cycles()
+                lines.extend([
+                    "### ⏳ CDM周期/拉伸分析 (Cycle/Stretch Analysis)",
+                    "",
+                    "> 基于arXiv:2403.12836的'Winning Stretch'理论",
+                    "",
+                    f"- **当前周期状态**: {cycle_data.get('status', 'Unknown')}",
+                    f"- **当前连续未中**: {cycle_data.get('current_stretch', 0)}期",
+                    f"- **平均间隔**: {cycle_data.get('avg_stretch', 0)}期",
+                    f"- **近期命中率**: {cycle_data.get('recent_win_rate', '0/0')}",
+                    f"- **投注建议**: {cycle_data.get('advice', 'Standard')}",
+                    ""
+                ])
+                
+                # Show top CDM picks
+                cdm_picks_20 = jackpot_analyzer.cdm_analyzer.get_top_recommendations(10)
+                lines.append(f"- **CDM模型推荐**: `{cdm_picks_20}`")
+                lines.append("")
+            except Exception as e:
+                 lines.append(f"CDM分析生成失败: {e}\n")
+
+        # Math Reality Check Results
+        if hasattr(jackpot_analyzer, 'math_filter') and jackpot_analyzer.has_math_filter:
+            try:
+                 # Check the 10-in-10 selection specifically
+                 r_score, r_warns = jackpot_analyzer.math_filter.assess_reasonability(selection_10)
+                 lines.extend([
+                    "### 🧮 数学合理性检查 (Math Reality Check)",
+                    "",
+                    "> 过滤统计上极不可能的'傻瓜组合' (Entropy, Consecutive, Arithmetic)",
+                    "",
+                    f"- **合理性评分**: {r_score:.2f}/1.0",
+                 ])
+                 if r_warns:
+                     warn_str = ", ".join(r_warns)
+                     lines.append(f"- **警告**: ⚠️ {warn_str}")
+                 else:
+                     lines.append("- **状态**: ✅ 通过 (Pass)")
+                 lines.append("")
+            except Exception as e:
+                 lines.append(f"数学检查失败: {e}\n")
+
             
             # 3. Mean Tail Analysis (均值尾分析)
             mean_tail = trend_analysis.get('mean_tail', {})
@@ -969,6 +1023,50 @@ def generate_enhanced_report():
     lines.extend(["---", ""])
 
     
+
+    # NEW: Dynamic Kill & Pair Omission Analysis
+    # ==========================
+    lines.extend([
+        "## 🚫 动态杀号与组合分析 (Dynamic Kill Analysis)",
+        "",
+        "> 基于动态杀号逻辑与组合遗漏分析",
+        ""
+    ])
+    
+    try:
+        # Dynamic Kill
+        if hasattr(jackpot_analyzer, 'dynamic_kill_selector') and jackpot_analyzer.dynamic_kill_selector:
+            kill_list = jackpot_analyzer.dynamic_kill_selector.get_kill_list()
+            lines.extend([
+                "### 💀 动态杀号 (Dynamic Kill Numbers)",
+                "",
+                "> 排除：和值杀号 (上一期连号之和) + 极深冷号 (>15期遗漏)",
+                "",
+                f"- **杀号清单**: `{kill_list}`",
+                f"- **数量**: {len(kill_list)}个",
+                ""
+            ])
+            
+        # Pair Omission
+        if hasattr(jackpot_analyzer, 'pair_omission_analyzer') and jackpot_analyzer.pair_omission_analyzer:
+            pairs = jackpot_analyzer.pair_omission_analyzer.get_overdue_pairs(10)
+            lines.extend([
+                "### 👥 选二组合遗漏 (Pick 2 Pair Omission)",
+                "",
+                "> 选二C(80,2)的所有组合中，目前遗漏最大的组合",
+                "",
+                "| 组合 | 当前遗漏 |",
+                "|------|----------|",
+            ])
+            for p in pairs:
+                lines.append(f"| {p['pair']} | {p['omission']}期 |")
+            lines.append("")
+            
+    except Exception as e:
+        lines.append(f"动态分析失败: {e}\n")
+    
+    lines.extend(["---", ""])
+
     lines.extend([
         "## 📖 中奖规则深度分析 (Winning Rule Analysis)",
         "",
@@ -1016,6 +1114,19 @@ def generate_enhanced_report():
         "",
     ])
     
+    # NEW: Comprehensive Betting Recommendations (Pick 1-10)
+    lines.extend(["---", ""])
+    try:
+        betting_advisor = ComprehensiveBettingAdvisor(dp)
+        comprehensive_report = betting_advisor.format_comprehensive_report()
+        lines.append(comprehensive_report)
+        lines.append("")
+    except Exception as e:
+        lines.append(f"综合投注推荐生成失败: {e}")
+        lines.append("")
+    
+    lines.extend(["---", ""])
+    
     # NEW: Zhihu Strategy Optimization Section
     lines.extend([
         "### 📊 知乎策略优化 (Zhihu Strategy Insights)",
@@ -1041,7 +1152,7 @@ def generate_enhanced_report():
                 "**💡 理性投注建议:**",
                 "",
             ])
-            for suggestion in betting_advice['suggestions'][:4]:
+            for suggestion in betting_advice['suggestions']:
                 lines.append(f"- {suggestion}")
             lines.append("")
     except Exception:

@@ -400,6 +400,12 @@ class Statistics17500Analyzer:
         return {
             'expectation_probability': {
                 'top_10': [(x.number, x.expectation_probability) for x in exp_probs[:10]],
+                # Include full details for display purposes
+                'top_10_details': [
+                    {'number': x.number, 'probability': x.expectation_probability,
+                     'current_omission': x.current_omission, 'average_omission': x.average_omission}
+                    for x in exp_probs[:10]
+                ],
                 'critical_numbers': [x.number for x in exp_probs if x.is_critical],
                 'overdue_numbers': [x.number for x in exp_probs if x.is_overdue and not x.is_critical]
             },

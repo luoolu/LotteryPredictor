@@ -390,6 +390,103 @@ class ZoneCoverageOptimizer:
         return sorted(result[:pick_count]), analysis
 
 
+class DynamicKillSelector:
+    """
+    动态杀号选择器 (Dynamic Kill Number Selector)
+    
+    Strategies:
+    1. Sum Kill (和值杀号): Kill numbers equal to sum of any previous pair (mod 80 or similar specific rules from articles).
+       Simpler rule from article: Kill sum of two numbers if it appeared in previous draw? No, it says 'Sum Kill' based on previous draw.
+       Let's implement: Exclude (A+B) % 80 from last draw's numbers.
+    2. Deep Cold Kill: Kill numbers with omission > 15 (if configured).
+    """
+    
+    def __init__(self, all_numbers: np.ndarray):
+        self.all_numbers = all_numbers
+        
+    def get_kill_list(self) -> List[int]:
+        """Get list of numbers to exclude."""
+        kill_list = set()
+        
+        # 1. Deep Cold (>15 omission)
+        # Re-use calculation or re-calc here
+        if len(self.all_numbers) > 0:
+            last_draw_idx = len(self.all_numbers)
+            omission = {}
+            for num in range(1, 81):
+                # Simple Omission Calc
+                found = False
+                for i in range(len(self.all_numbers)-1, -1, -1):
+                    if num in self.all_numbers[i]:
+                        omission[num] = last_draw_idx - 1 - i
+                        found = True
+                        break
+                if not found:
+                    omission[num] = last_draw_idx
+            
+            # Article mentions > 15
+            for num, omit in omission.items():
+                if omit > 15:
+                    kill_list.add(num)
+                    
+        # 2. Sum Kill (Simulated based on description 'Kill sum of previous draw pairs')
+        # This can generate too many kills. Let's restrict to 'Sum of adjacent numbers in sorted list'
+        if len(self.all_numbers) > 0:
+            last_draw = sorted(self.all_numbers[-1])
+            for i in range(len(last_draw) - 1):
+                s = last_draw[i] + last_draw[i+1]
+                if 1 <= s <= 80:
+                    kill_list.add(s)
+                    
+        return sorted(list(kill_list))
+
+
+class PairOmissionAnalyzer:
+    """
+    选二组合遗漏分析 (Pick 2 Pair Omission Analyzer)
+    
+    Tracks omission for all C(80, 2) = 3160 pairs.
+    """
+    
+    def __init__(self, all_numbers: np.ndarray):
+        self.all_numbers = all_numbers
+        
+    def get_overdue_pairs(self, top_n: int = 10) -> List[Dict]:
+        """Get top N overdue pairs."""
+        # This is computationally intensive if history is long.
+        # Optimize by only checking last occurrence.
+        
+        # Initialize last seen to -1
+        # Use a dict for sparse tracking if needed
+        rows = len(self.all_numbers)
+        num_indices = {n: set() for n in range(1, 81)}
+        for idx, draw in enumerate(self.all_numbers):
+            for n in draw:
+                num_indices[n].add(idx)
+                
+        pair_omissions = []
+        
+        # Iterate all pairs
+        for a in range(1, 81):
+            for b in range(a + 1, 81):
+                # Find intersection of indices
+                common = num_indices[a].intersection(num_indices[b])
+                if common:
+                    last_idx = max(common)
+                    omit = rows - 1 - last_idx
+                else:
+                    omit = rows
+                
+                pair_omissions.append({
+                    'pair': (a, b),
+                    'omission': omit
+                })
+        
+        # Sort by omission desc
+        pair_omissions.sort(key=lambda x: x['omission'], reverse=True)
+        return pair_omissions[:top_n]
+
+
 class RationalBettingAdvisor:
     """
     理性投注建议器
@@ -399,6 +496,7 @@ class RationalBettingAdvisor:
     - 10%月收入规则
     - 5期未中小奖止损提醒
     - 避免生日号码建议
+    - NEW: 选四五期倍投法建议 (Pick 4 Martingale Advice)
     """
     
     def __init__(self, consecutive_losses: int = 0):
@@ -435,6 +533,9 @@ class RationalBettingAdvisor:
             "🎯 考虑二等奖（概率1:118万）而非仅追求头奖（1:1772万）"
         ])
         
+        # NEW: Pick 4 Martingale Advice (Advanced)
+        suggestions.append("📈 [进阶风险] 选四倍投策略参考: 10倍-28倍-105倍-394倍-1477倍 (仅限高风险偏好者测试)")
+        
         # 预算建议
         if monthly_budget:
             suggested_per_draw = monthly_budget * 0.1 / 30  # 假设每天一期
@@ -470,6 +571,46 @@ class ZhihuStrategyOptimizer:
         self.zone_coverage_optimizer = ZoneCoverageOptimizer()
         self.betting_advisor = RationalBettingAdvisor(consecutive_losses)
     
+    def predict(self) -> Dict[int, float]:
+        """
+        Generate probability/suitability scores for all 80 numbers.
+        
+        Scores are based on:
+        - ColdHot status (Cold numbers favored for reversion, Hot for momentum)
+        - Balance potential
+        """
+        scores = {}
+        
+        # ColdHot contribution
+        # Cold numbers get scores based on omission depth
+        # Hot numbers get scores based on frequency
+        cold_nums = set(self.cold_hot_optimizer.cold_numbers)
+        hot_nums = set(self.cold_hot_optimizer.hot_numbers)
+        
+        max_omit = max(self.cold_hot_optimizer.current_omission.values()) if self.cold_hot_optimizer.current_omission else 1
+        max_freq = max(self.cold_hot_optimizer.recent_frequency.values()) if self.cold_hot_optimizer.recent_frequency else 1
+        
+        for num in range(1, 81):
+            score = 0.0
+            
+            # 1. Cold/Hot Score
+            if num in cold_nums:
+                # Cold score: Normalized omission intensity 
+                omit_val = self.cold_hot_optimizer.current_omission.get(num, 0)
+                score += 0.6 * (omit_val / max_omit)
+            elif num in hot_nums:
+                 # Hot score: Normalized frequency
+                freq_val = self.cold_hot_optimizer.recent_frequency.get(num, 0)
+                score += 0.4 * (freq_val / max_freq)
+            else:
+                score += 0.2 # Neutral base
+            
+            scores[num] = score
+            
+        # Normalize to 0-1
+        max_s = max(scores.values()) if scores else 1
+        return {k: v / max_s for k, v in scores.items()}
+
     def optimize(self, candidates: List[int], pick_count: int = 10) -> OptimizationResult:
         """
         综合优化号码选择
