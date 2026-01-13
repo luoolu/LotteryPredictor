@@ -770,46 +770,45 @@ def generate_enhanced_report():
             except Exception as e:
                  lines.append(f"数学检查失败: {e}\n")
 
+        # 3. Mean Tail Analysis (均值尾分析)
+        mean_tail = trend_analysis.get('mean_tail', {})
+        if mean_tail:
+            lines.extend([
+                "### 📊 均值尾分析",
+                "",
+                f"- **当前均值**: {mean_tail.get('current_mean', 0)} (尾数: {mean_tail.get('current_tail', 0)})",
+                f"- **平均值**: {mean_tail.get('avg_mean', 0)}",
+                f"- **热门均值尾**: `{mean_tail.get('hot_tails', [])}`",
+                f"- **均值趋势**: {'↗️ 上升' if mean_tail.get('mean_trend') == 'rising' else '↘️ 下降'}",
+                ""
+            ])
+        
+        # 4. Tens Digit Analysis (字头分析)
+        tens_digit = trend_analysis.get('tens_digit', {})
+        if tens_digit:
+            lines.extend([
+                "### 🔢 字头分析 (十位数字)",
+                "",
+                f"- **热门字头**: `{tens_digit.get('hot_digits', [])}` (1-9, 10-19, ...)",
+                f"- **冷门字头**: `{tens_digit.get('cold_digits', [])}`",
+            ])
             
-            # 3. Mean Tail Analysis (均值尾分析)
-            mean_tail = trend_analysis.get('mean_tail', {})
-            if mean_tail:
-                lines.extend([
-                    "### 📊 均值尾分析",
-                    "",
-                    f"- **当前均值**: {mean_tail.get('current_mean', 0)} (尾数: {mean_tail.get('current_tail', 0)})",
-                    f"- **平均值**: {mean_tail.get('avg_mean', 0)}",
-                    f"- **热门均值尾**: `{mean_tail.get('hot_tails', [])}`",
-                    f"- **均值趋势**: {'↗️ 上升' if mean_tail.get('mean_trend') == 'rising' else '↘️ 下降'}",
-                    ""
-                ])
-            
-            # 4. Tens Digit Analysis (字头分析)
-            tens_digit = trend_analysis.get('tens_digit', {})
-            if tens_digit:
-                lines.extend([
-                    "### 🔢 字头分析 (十位数字)",
-                    "",
-                    f"- **热门字头**: `{tens_digit.get('hot_digits', [])}` (1-9, 10-19, ...)",
-                    f"- **冷门字头**: `{tens_digit.get('cold_digits', [])}`",
-                ])
-                
-                if trend_candidates.get('tens_digit', {}).get('recommended_numbers'):
-                    rec_nums = trend_candidates['tens_digit']['recommended_numbers'][:10]
-                    lines.append(f"- **冷字头候选**: `{rec_nums}`")
-                lines.append("")
-            
-            # 5. Tail Big/Small Analysis (尾数大小分析)
-            tail_size = trend_analysis.get('tail_size', {})
-            if tail_size:
-                lines.extend([
-                    "### ⚖️ 尾数大小分析",
-                    "",
-                    f"- **当前比例**: {tail_size.get('current_ratio', '10:10')} (小尾0-4 : 大尾5-9)",
-                    f"- **趋势**: {'🔥 小尾偏热' if tail_size.get('trend') == 'small_hot' else ('🔥 大尾偏热' if tail_size.get('trend') == 'big_hot' else '⚖️ 平衡')}",
-                    ""
-                ])
-            
+            if trend_candidates.get('tens_digit', {}).get('recommended_numbers'):
+                rec_nums = trend_candidates['tens_digit']['recommended_numbers'][:10]
+                lines.append(f"- **冷字头候选**: `{rec_nums}`")
+            lines.append("")
+        
+        # 5. Tail Big/Small Analysis (尾数大小分析)
+        tail_size = trend_analysis.get('tail_size', {})
+        if tail_size:
+            lines.extend([
+                "### ⚖️ 尾数大小分析",
+                "",
+                f"- **当前比例**: {tail_size.get('current_ratio', '10:10')} (小尾0-4 : 大尾5-9)",
+                f"- **趋势**: {'🔥 小尾偏热' if tail_size.get('trend') == 'small_hot' else ('🔥 大尾偏热' if tail_size.get('trend') == 'big_hot' else '⚖️ 平衡')}",
+                ""
+            ])
+        
     except Exception as e:
         lines.append(f"走势分析失败: {e}")
         lines.append("")
@@ -878,6 +877,53 @@ def generate_enhanced_report():
     except Exception as e:
         lines.append(f"矩阵生成失败: {e}")
         
+    lines.extend(["---", ""])
+
+    # NEW: Guaranteed Coverage Strategy (High-Assurance)
+    # ================================================
+    lines.extend([
+        "## 🏆 必中组合策略 (High-Assurance Coverage)",
+        "",
+        "> 基于'覆盖设计'(Covering Design)原理，如果开奖号码在候选池中，保证必中特定奖级",
+        ""
+    ])
+    try:
+        # Generate predictions dynamically
+        coverage_rec = jackpot_analyzer.generate_coverage_strategy(pool_size=25, num_tickets=15)
+        
+        if coverage_rec:
+            pool_str = str(coverage_rec['pool'])
+            lines.extend([
+                f"**候选池 ({len(coverage_rec['pool'])}码):** `{pool_str}`",
+                "",
+                "### 方案A: 均衡覆盖 (Pick 10 Guarantee 2)",
+                "> 目标: 广撒网覆盖基础奖项",
+                f"- **注数**: {len(coverage_rec['wheel_10'])}注",
+                f"- **保证**: {coverage_rec['stats']['guarantee_10']}",
+                "**推荐注单:**"
+            ])
+            for i, t in enumerate(coverage_rec['wheel_10'][:8]):
+                lines.append(f"{i+1}. `{sorted(t)}`")
+            if len(coverage_rec['wheel_10']) > 8:
+                lines.append(f"... (共{len(coverage_rec['wheel_10'])}注)")
+            lines.append("")
+            
+            lines.extend([
+                "### 方案B: 必中四码 (Pick 4 Guarantee 3)",
+                "> 目标: 高概率中得选四 (25%中奖率)",
+                f"- **注数**: {len(coverage_rec['wheel_4'])}注",
+                f"- **保证**: {coverage_rec['stats']['guarantee_4']}",
+                "**推荐注单:**"
+            ])
+            for i, t in enumerate(coverage_rec['wheel_4'][:8]):
+                lines.append(f"{i+1}. `{sorted(t)}`")
+             
+            lines.append("")
+            
+    except Exception as e:
+        lines.append(f"必中组合生成失败: {e}")
+        lines.append("")
+    
     lines.extend(["---", ""])
 
     

@@ -41,7 +41,7 @@ class CDMAnalyzer:
         We will use a sliding window to capture local 'alpha' dynamics.
         """
         # Focus on recent history for dynamic adaptation, or full history for long-term alpha
-        df_recent = self.data.head(recent_window)
+        df_recent = self.data.tail(recent_window)
         
         # Flatten all numbers to get counts (n_j)
         all_numbers = []

@@ -225,11 +225,11 @@ class SpecialNumberAnalyzer:
     TWIN_NUMBERS = [11, 22, 33, 44, 55, 66, 77]
     
     # KL8 中的对望号 (两位数字之和为9, 1-80范围内)  
-    MIRROR_NUMBERS = [18, 27, 36, 45]
+    MIRROR_NUMBERS = [18, 27, 36, 45, 54, 63, 72]
     
     # 非对非望号码
     NON_SPECIAL = [n for n in range(1, 81) 
-                   if n not in [11, 22, 33, 44, 55, 66, 77, 18, 27, 36, 45]]
+                   if n not in [11, 22, 33, 44, 55, 66, 77, 18, 27, 36, 45, 54, 63, 72]]
     
     def __init__(self, df: pd.DataFrame):
         self.df = df
