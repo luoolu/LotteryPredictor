@@ -903,6 +903,40 @@ class JackpotAnalyzer:
             self.stats_17500 = None
             self.has_stats_17500 = False
 
+        # Entropy Strategy (信息熵策略) - NEW v1.5.4
+        try:
+            from strategies.entropy_strategy import EntropyAnalyzer, InformationGainSelector
+            self.entropy_analyzer = EntropyAnalyzer(data_processor)
+            self.info_gain_selector = InformationGainSelector(data_processor)
+            self.has_entropy_strategy = True
+        except Exception as e:
+            print(f"Failed to load Entropy Strategy: {e}")
+            self.entropy_analyzer = None
+            self.info_gain_selector = None
+            self.has_entropy_strategy = False
+
+        # Bayesian Strategy (贝叶斯动态策略) - NEW v1.5.4
+        try:
+            from strategies.bayesian_strategy import BayesianEnsemble
+            self.bayesian_ensemble = BayesianEnsemble(data_processor)
+            self.has_bayesian_strategy = True
+        except Exception as e:
+            print(f"Failed to load Bayesian Strategy: {e}")
+            self.bayesian_ensemble = None
+            self.has_bayesian_strategy = False
+
+        # Advanced Betting Strategy (高级投注策略) - NEW v1.5.4
+        try:
+            from strategies.advanced_betting_strategy import AdvancedBettingAdvisor, ExpectedValueOptimizer
+            self.betting_advisor = AdvancedBettingAdvisor(bankroll=1000)
+            self.ev_optimizer = ExpectedValueOptimizer()
+            self.has_betting_strategy = True
+        except Exception as e:
+            print(f"Failed to load Betting Strategy: {e}")
+            self.betting_advisor = None
+            self.ev_optimizer = None
+            self.has_betting_strategy = False
+
         # 基于研究结果精简：移除低贡献因子，强化核心因子
         # 新增: zhihu_optimization (知乎策略优化)
         self.factor_weights = {
@@ -1678,6 +1712,214 @@ class JackpotAnalyzer:
             'heating_zones': [z for z in range(4) if zone_stats[z]['status'] == 'heating'],
             'cooling_zones': [z for z in range(4) if zone_stats[z]['status'] == 'cooling'],
             'recommendation': '关注升温区间号码' if any(s['status'] == 'heating' for s in zone_stats) else '均匀分布'
+        }
+
+    # ============================================
+    # 新增: 信息熵策略 (Entropy Strategy) v1.5.4
+    # ============================================
+
+    def get_entropy_analysis(self, candidates: List[int] = None) -> Dict:
+        """
+        基于信息熵的号码分析
+
+        使用Shannon信息熵评估号码组合的"信息量"
+        选择熵值接近历史均值的组合
+
+        Args:
+            candidates: 候选号码列表 (可选)
+
+        Returns:
+            Dict with entropy analysis and recommendations
+        """
+        if not self.has_entropy_strategy or self.entropy_analyzer is None:
+            return {'error': 'Entropy strategy not available'}
+
+        try:
+            # 获取熵统计摘要
+            stats = self.entropy_analyzer.get_entropy_stats_summary()
+
+            # 获取推荐号码
+            recommended, info = self.entropy_analyzer.get_entropy_recommendation(20)
+
+            # 获取信息增益最高的号码
+            high_info_nums = []
+            if self.info_gain_selector:
+                high_info_nums = self.info_gain_selector.get_high_information_numbers(10)
+
+            return {
+                'entropy_stats': stats,
+                'recommended_numbers': recommended[:10],
+                'quality_score': info['entropy_analysis']['quality_score'],
+                'high_info_gain_numbers': [num for num, _ in high_info_nums],
+                'method': 'information_entropy'
+            }
+        except Exception as e:
+            return {'error': str(e)}
+
+    # ============================================
+    # 新增: 贝叶斯动态策略 (Bayesian Strategy) v1.5.4
+    # ============================================
+
+    def get_bayesian_recommendation(self, pick_count: int = 10) -> Dict:
+        """
+        基于贝叶斯动态更新的号码推荐
+
+        使用Beta-Binomial模型实时更新每个号码的后验概率
+        结合Thompson采样进行号码选择
+
+        Args:
+            pick_count: 选择的号码数量
+
+        Returns:
+            Dict with Bayesian recommendations
+        """
+        if not self.has_bayesian_strategy or self.bayesian_ensemble is None:
+            return {'error': 'Bayesian strategy not available'}
+
+        try:
+            result = self.bayesian_ensemble.get_comprehensive_recommendation(pick_count)
+
+            return {
+                'recommended_numbers': result['recommended_numbers'],
+                'thompson_numbers': result['thompson_numbers'],
+                'ucb_numbers': result['ucb_numbers'],
+                'consensus_numbers': result['consensus_numbers'],
+                'zone_allocation': result['zone_allocation'],
+                'method': 'bayesian_ensemble'
+            }
+        except Exception as e:
+            return {'error': str(e)}
+
+    # ============================================
+    # 新增: 高级投注建议 (Betting Advice) v1.5.4
+    # ============================================
+
+    def get_betting_advice(self, bankroll: float = 1000, confidence: float = 0.5) -> Dict:
+        """
+        获取高级投注建议
+
+        基于期望值最大化和资金管理策略
+
+        Args:
+            bankroll: 当前资金
+            confidence: 对选号策略的信心 (0-1)
+
+        Returns:
+            Dict with betting recommendations
+        """
+        if not self.has_betting_strategy:
+            return {'error': 'Betting strategy not available'}
+
+        try:
+            # 更新资金
+            from strategies.advanced_betting_strategy import AdvancedBettingAdvisor, RiskLevel
+            advisor = AdvancedBettingAdvisor(bankroll, RiskLevel.MODERATE)
+
+            advice = advisor.get_comprehensive_advice(confidence)
+
+            # 获取最优玩法分析
+            optimal = self.ev_optimizer.find_optimal_pick_type()
+
+            return {
+                'action': advice['action'],
+                'optimal_pick_type': {
+                    'by_ev': optimal['optimal_for_ev']['pick_type'],
+                    'by_probability': optimal['optimal_for_probability']['pick_type'],
+                    'by_risk_adjusted': optimal['optimal_for_risk_adjusted']['pick_type']
+                },
+                'budget_allocation': advice.get('budget_allocation', []),
+                'session_summary': advice.get('session_summary', {}),
+                'simple_advice': advisor.get_simple_recommendation()
+            }
+        except Exception as e:
+            return {'error': str(e)}
+
+    # ============================================
+    # 新增: 综合策略融合 (Strategy Fusion) v1.5.4
+    # ============================================
+
+    def get_research_based_recommendation(self, pick_count: int = 10) -> Dict:
+        """
+        基于研究调研的综合推荐
+
+        融合回测验证有效的策略:
+        1. 区间平衡策略 (最佳, +8.8%)
+        2. 频率策略 (+4.4%)
+        3. 冷热比例策略 (+2.0%)
+
+        Args:
+            pick_count: 选择的号码数量
+
+        Returns:
+            Dict with research-based recommendations
+        """
+        scores = {num: 0.0 for num in range(1, 81)}
+
+        # 1. 区间平衡策略 (权重: 0.4)
+        zones = [(1, 20), (21, 40), (41, 60), (61, 80)]
+        nums_per_zone = pick_count // 4
+        extra = pick_count % 4
+
+        zone_heat = self.get_zone_heat_analysis()
+        zone_alloc = zone_heat.get('dynamic_allocation_10', [3, 3, 2, 2])
+
+        for z in range(4):
+            zone_start, zone_end = zones[z]
+            zone_weight = zone_alloc[z] / 10.0
+
+            for num in range(zone_start, zone_end + 1):
+                scores[num] += 0.4 * zone_weight
+
+        # 2. 频率策略 (权重: 0.35)
+        freq_10 = self.short_term_strategy.freq_10
+        max_freq = max(freq_10.values()) if freq_10 else 1
+
+        for num, freq in freq_10.items():
+            scores[num] += 0.35 * (freq / max_freq)
+
+        # 3. 冷热比例策略 (权重: 0.25)
+        # 冷号加分
+        for num, stats in self.overdue_strategy.omission_stats.items():
+            if stats['overdue_ratio'] >= 1.5:  # 超期1.5倍以上
+                scores[num] += 0.25 * min(stats['overdue_ratio'] / 3, 1.0)
+
+        # 排序并选择
+        sorted_nums = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+
+        # 确保区间平衡
+        selected = []
+        zone_counts = [0, 0, 0, 0]
+
+        for num, score in sorted_nums:
+            zone_idx = (num - 1) // 20
+            target = zone_alloc[zone_idx] if zone_idx < len(zone_alloc) else 2
+
+            if zone_counts[zone_idx] < target:
+                selected.append(num)
+                zone_counts[zone_idx] += 1
+
+            if len(selected) >= pick_count:
+                break
+
+        # 如果不够，补充最高分的号码
+        if len(selected) < pick_count:
+            for num, score in sorted_nums:
+                if num not in selected:
+                    selected.append(num)
+                if len(selected) >= pick_count:
+                    break
+
+        return {
+            'recommended_numbers': sorted(selected[:pick_count]),
+            'zone_allocation': zone_counts,
+            'top_scores': [(num, round(score, 3)) for num, score in sorted_nums[:20]],
+            'strategy_weights': {
+                'zone_balance': 0.40,
+                'frequency': 0.35,
+                'cold_hot_ratio': 0.25
+            },
+            'method': 'research_based_fusion',
+            'backtest_improvement': '+8.8% (zone balance)'
         }
 
     def get_chart_insights(self) -> Dict:

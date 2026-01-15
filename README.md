@@ -2,7 +2,7 @@
 
 基于深度学习和统计分析的KL8彩票预测系统，集成多种先进策略与优化算法。
 
-![Version](https://img.shields.io/badge/version-v1.5.3-blue)
+![Version](https://img.shields.io/badge/version-v1.5.4-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-Educational-orange)
 
@@ -279,7 +279,7 @@ Educational and Research Use Only
 
 ---
 
-**Version**: v1.5.3
+**Version**: v1.5.4
 **Last Updated**: 2026-01-15
 **Data Records**: 1821+ historical draws  
 **Strategies**: 15+ prediction modules
