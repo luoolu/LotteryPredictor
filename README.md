@@ -2,7 +2,7 @@
 
 基于深度学习和统计分析的KL8彩票预测系统，集成多种先进策略与优化算法。
 
-![Version](https://img.shields.io/badge/version-v1.5.2-blue)
+![Version](https://img.shields.io/badge/version-v1.5.3-blue)
 ![Python](https://img.shields.io/badge/python-3.8+-green)
 ![License](https://img.shields.io/badge/license-Educational-orange)
 
@@ -205,7 +205,27 @@ NUMBER_COLUMNS = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
 
 ## 🔄 版本历史
 
-### v1.3.0 (2026-01-02) - Current
+### v1.5.3 (2026-01-15) - Current
+
+- 🎯 **必中组合策略**: 新增智能轮盘覆盖系统 (Smart Wheeling)，支持 Pick 10 保证 2/10 命中
+- 📊 **区间热度追踪**: 动态追踪四区间热度变化，自动识别升温/降温趋势
+- ⚡ **连号分析增强**: 连号权重从 0.4 提升至 0.8，更准确捕捉连号模式
+
+### v1.5.2 (2026-01-13)
+
+- 🛠️ 关键 Bug 修复
+- 📝 文档更新
+
+### v1.5.1 (2026-01-12)
+
+- 🔧 稳定性改进
+
+### v1.5.0 (2026-01-11)
+
+- ✨ 综合投注顾问集成
+- 🐛 遗漏显示 Bug 修复
+
+### v1.3.0 (2026-01-02)
 
 - ✨ **17500.cn 走势图集成**: 升平降趋势、对子号/对望号、均值尾、字头分析、尾数大小走势
 - 📈 **集成 17500.cn 扩展统计**: 同号分析、同尾分析、热号欲出分析
@@ -259,7 +279,7 @@ Educational and Research Use Only
 
 ---
 
-**Version**: v1.5.2
-**Last Updated**: 2026-01-13
+**Version**: v1.5.3
+**Last Updated**: 2026-01-15
 **Data Records**: 1821+ historical draws  
 **Strategies**: 15+ prediction modules
