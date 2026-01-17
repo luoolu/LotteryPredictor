@@ -1,0 +1,201 @@
+{
+  "model_scores": {
+    "fast_training": {
+      "best_score": -0.712638023558891,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.712638023558891,
+          "pred_time_val": 0.26131300659229356,
+          "fit_time_marginal": 0.9715234101749957,
+          "fit_order": 4
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.712638023558891,
+          "pred_time_val": 0.2609856128692627,
+          "fit_time_marginal": 9.06624722480774,
+          "fit_order": 3
+        },
+        {
+          "model": "SeasonalNaive",
+          "score_val": -1.3299269790935806,
+          "pred_time_val": 0.15618515014648438,
+          "fit_time_marginal": 0.43446969985961914,
+          "fit_order": 2
+        },
+        {
+          "model": "Naive",
+          "score_val": -1.3299269790935806,
+          "pred_time_val": 0.1394944190979004,
+          "fit_time_marginal": 3.0963780879974365,
+          "fit_order": 1
+        }
+      ]
+    },
+    "medium_quality": {
+      "best_score": -0.7118891519037159,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.7118891519037159,
+          "pred_time_val": 0.2393497619777918,
+          "fit_time_marginal": 0.9480939037166536,
+          "fit_order": 4
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.7118891519037159,
+          "pred_time_val": 0.23903155326843262,
+          "fit_time_marginal": 11.645954847335815,
+          "fit_order": 2
+        },
+        {
+          "model": "TemporalFusionTransformer",
+          "score_val": -0.7685372533017035,
+          "pred_time_val": 0.15095210075378418,
+          "fit_time_marginal": 22.463510751724243,
+          "fit_order": 3
+        },
+        {
+          "model": "RecursiveTabular",
+          "score_val": -1.1810958644490395,
+          "pred_time_val": 0.10708308219909668,
+          "fit_time_marginal": 3.2209324836730957,
+          "fit_order": 1
+        }
+      ]
+    },
+    "high_quality": {
+      "best_score": -0.7123514823118845,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.7123514823118845,
+          "pred_time_val": 0.24148706858977675,
+          "fit_time_marginal": 1.5718186283484101,
+          "fit_order": 6
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.7123514823118845,
+          "pred_time_val": 0.24119257926940918,
+          "fit_time_marginal": 11.357333898544312,
+          "fit_order": 2
+        },
+        {
+          "model": "TemporalFusionTransformer",
+          "score_val": -0.7571332492747089,
+          "pred_time_val": 0.14501190185546875,
+          "fit_time_marginal": 22.803271532058716,
+          "fit_order": 4
+        },
+        {
+          "model": "Chronos2",
+          "score_val": -0.7655634227936918,
+          "pred_time_val": 0.08128595352172852,
+          "fit_time_marginal": 5.966693162918091,
+          "fit_order": 3
+        },
+        {
+          "model": "DeepAR",
+          "score_val": -1.0309780323496485,
+          "pred_time_val": 0.13720178604125977,
+          "fit_time_marginal": 22.485743045806885,
+          "fit_order": 5
+        },
+        {
+          "model": "RecursiveTabular",
+          "score_val": -1.1810958644490395,
+          "pred_time_val": 0.10884499549865723,
+          "fit_time_marginal": 3.3920915126800537,
+          "fit_order": 1
+        }
+      ]
+    },
+    "best_quality": {
+      "best_score": -0.7123221007531338,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.7123221007531338,
+          "pred_time_val": 0.23034943469489613,
+          "fit_time_marginal": 1.528514503967017,
+          "fit_order": 6
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.7123221007531338,
+          "pred_time_val": 0.2300558090209961,
+          "fit_time_marginal": 11.964224100112915,
+          "fit_order": 2
+        },
+        {
+          "model": "TemporalFusionTransformer",
+          "score_val": -0.7183901210185705,
+          "pred_time_val": 0.14983797073364258,
+          "fit_time_marginal": 42.142627000808716,
+          "fit_order": 4
+        },
+        {
+          "model": "Chronos2",
+          "score_val": -0.7655634227936918,
+          "pred_time_val": 0.07929301261901855,
+          "fit_time_marginal": 3.62532901763916,
+          "fit_order": 3
+        },
+        {
+          "model": "DeepAR",
+          "score_val": -1.0032838660781052,
+          "pred_time_val": 0.13708090782165527,
+          "fit_time_marginal": 42.621227502822876,
+          "fit_order": 5
+        },
+        {
+          "model": "RecursiveTabular",
+          "score_val": -1.205235043747213,
+          "pred_time_val": 0.10377383232116699,
+          "fit_time_marginal": 2.356171131134033,
+          "fit_order": 1
+        }
+      ]
+    }
+  },
+  "ensemble_comparison": {
+    "greedy": {
+      "score": -0.7122717283530668,
+      "config": {
+        "Greedy": {
+          "fast_mode": false
+        }
+      }
+    },
+    "simple_average": {
+      "score": -0.7120680732076817,
+      "config": {
+        "SimpleAverage": {}
+      }
+    },
+    "per_quantile": {
+      "score": -0.7121376784010367,
+      "config": {
+        "PerQuantileTabular": {
+          "model_name": "GBM"
+        }
+      }
+    },
+    "linear_stacker": {
+      "score": -0.7121376784010367,
+      "config": {
+        "LinearStacker": {}
+      }
+    }
+  },
+  "hpo_results": {
+    "error": "space module not available"
+  }
+}

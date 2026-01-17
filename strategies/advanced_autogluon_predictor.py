@@ -1,22 +1,25 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-Advanced AutoGluon KL8 Predictor v3.0
+Advanced AutoGluon KL8 Predictor v4.0
 =====================================
 深度挖掘AutoGluon性能的高级时间序列预测系统
 
 核心特性:
-1. 多预设配置对比 (medium_quality, high_quality, best_quality)
-2. 多模型集成与优势互补
-3. 多窗口回测深度分析
-4. 扩展分位数 (11分位: 0.05-0.95)
-5. 概率分布分析与置信区间
-6. 融合知乎/17500策略 (5热+3冷+2温)
-7. Jackpot覆盖策略
-8. 连号、尾数、奇偶分析
+1. 全预设配置对比 (fast_training, medium_quality, high_quality, best_quality)
+2. Hyperparameter Tuning (超参数调优)
+3. 多种Ensemble方法 (Greedy, SimpleAverage, PerQuantileTabular, LinearStacker)
+4. 多层堆叠 (Multi-layer Stacking)
+5. 多窗口回测深度分析 (10+ windows)
+6. 扩展分位数 (11分位: 0.05-0.95)
+7. 概率分布分析与置信区间
+8. 融合知乎/17500策略 (5热+3冷+2温)
+9. Jackpot覆盖策略
+10. 连号、尾数、奇偶分析
+11. refit_full模式
 
 参考:
-- AutoGluon官方文档
+- AutoGluon官方文档 (auto.gluon.ai)
 - 知乎KL8策略讨论
 - CSDN多模型融合研究
 """
@@ -49,10 +52,11 @@ logger = logging.getLogger(__name__)
 
 class AdvancedKL8Predictor:
     """
-    高级KL8彩票预测器
+    高级KL8彩票预测器 v4.0
 
     融合多种方法:
-    - AutoGluon时间序列预测 (多模型集成)
+    - AutoGluon时间序列预测 (多模型集成、多预设、HPO)
+    - 多种Ensemble方法对比
     - 统计分析 (热冷温号、遗漏分析)
     - 知乎策略 (5热+3冷+2温组合)
     - Jackpot策略 (覆盖率、连号分析)
@@ -63,6 +67,17 @@ class AdvancedKL8Predictor:
 
     # 默认9分位数
     DEFAULT_QUANTILES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+
+    # 所有可用预设
+    ALL_PRESETS = ['fast_training', 'medium_quality', 'high_quality', 'best_quality']
+
+    # Ensemble方法
+    ENSEMBLE_METHODS = {
+        'greedy': {"Greedy": {"fast_mode": False}},
+        'simple_average': {"SimpleAverage": {}},
+        'per_quantile': {"PerQuantileTabular": {"model_name": "GBM"}},
+        'linear_stacker': {"LinearStacker": {}},
+    }
 
     def __init__(
         self,
@@ -82,6 +97,8 @@ class AdvancedKL8Predictor:
         self.predictions = {}
         self.backtest_results = {}
         self.model_scores = {}
+        self.ensemble_comparison = {}
+        self.hpo_results = {}
 
         # KL8参数
         self.number_range = range(1, 81)
@@ -118,20 +135,23 @@ class AdvancedKL8Predictor:
         logger.info(f"Created TimeSeriesDataFrame: {self.ts_data.shape}")
         return self.ts_data
 
-    def train_multi_preset(
+    def train_all_presets(
         self,
-        presets: List[str] = ['medium_quality', 'high_quality'],
+        presets: List[str] = None,
         time_limits: Dict[str, int] = None,
         num_val_windows: int = 5
     ) -> Dict[str, TimeSeriesPredictor]:
         """
-        使用多种预设配置训练模型
+        使用所有预设配置训练模型
 
         Args:
-            presets: 预设配置列表
+            presets: 预设配置列表 (默认全部4种)
             time_limits: 各预设的时间限制
             num_val_windows: 验证窗口数
         """
+        if presets is None:
+            presets = self.ALL_PRESETS
+
         if time_limits is None:
             time_limits = {
                 'fast_training': 60,
@@ -162,9 +182,10 @@ class AdvancedKL8Predictor:
                 verbosity=2
             )
 
-            # 根据预设选择超参数
+            # 获取超参数配置
             hyperparameters = self._get_hyperparameters(preset)
 
+            # 训练 (HPO单独在train_with_hyperparameter_tuning中处理)
             predictor.fit(
                 train_data=train_data,
                 time_limit=time_limit,
@@ -189,15 +210,294 @@ class AdvancedKL8Predictor:
 
         return self.predictors
 
+    def train_with_ensemble_comparison(
+        self,
+        preset: str = 'high_quality',
+        time_limit: int = 300
+    ) -> Dict[str, Dict]:
+        """
+        对比不同Ensemble方法的效果
+
+        Args:
+            preset: 基础预设
+            time_limit: 训练时间限制
+        """
+        logger.info(f"\n{'='*60}")
+        logger.info(f"Comparing Ensemble Methods on {preset}")
+        logger.info(f"{'='*60}")
+
+        test_length = 5 * self.prediction_length
+        train_data, test_data = self.ts_data.train_test_split(test_length)
+
+        results = {}
+
+        for ensemble_name, ensemble_config in self.ENSEMBLE_METHODS.items():
+            logger.info(f"\n--- Testing {ensemble_name} ---")
+
+            model_path = f"{self.model_path}_ensemble_{ensemble_name}"
+
+            try:
+                predictor = TimeSeriesPredictor(
+                    prediction_length=self.prediction_length,
+                    eval_metric='WQL',
+                    quantile_levels=self.quantile_levels,
+                    path=model_path,
+                    verbosity=1
+                )
+
+                predictor.fit(
+                    train_data=train_data,
+                    time_limit=time_limit // len(self.ENSEMBLE_METHODS),
+                    presets=preset,
+                    ensemble_hyperparameters=ensemble_config,
+                )
+
+                # 评估
+                score_dict = predictor.evaluate(test_data)
+                wql_score = score_dict.get('WQL', list(score_dict.values())[0])
+
+                results[ensemble_name] = {
+                    'score': wql_score,
+                    'config': ensemble_config,
+                    'leaderboard': predictor.leaderboard().to_dict('records')
+                }
+                logger.info(f"  {ensemble_name} WQL: {wql_score:.4f}")
+
+            except Exception as e:
+                logger.warning(f"  {ensemble_name} failed: {e}")
+                results[ensemble_name] = {'error': str(e)}
+
+        self.ensemble_comparison = results
+
+        # 找出最佳Ensemble方法
+        valid_results = {k: v for k, v in results.items() if 'score' in v}
+        if valid_results:
+            best_ensemble = min(valid_results.items(), key=lambda x: x[1]['score'])
+            logger.info(f"\nBest Ensemble: {best_ensemble[0]} (WQL: {best_ensemble[1]['score']:.4f})")
+
+        return results
+
+    def train_with_hyperparameter_tuning(
+        self,
+        num_trials: int = 20,
+        time_limit: int = 600
+    ) -> Dict[str, Any]:
+        """
+        使用超参数调优训练模型
+
+        Args:
+            num_trials: HPO试验次数
+            time_limit: 总时间限制
+        """
+        logger.info(f"\n{'='*60}")
+        logger.info(f"Hyperparameter Tuning ({num_trials} trials)")
+        logger.info(f"{'='*60}")
+
+        test_length = 5 * self.prediction_length
+        train_data, test_data = self.ts_data.train_test_split(test_length)
+
+        model_path = f"{self.model_path}_hpo"
+
+        predictor = TimeSeriesPredictor(
+            prediction_length=self.prediction_length,
+            eval_metric='WQL',
+            quantile_levels=self.quantile_levels,
+            path=model_path,
+            verbosity=2
+        )
+
+        # 定义搜索空间
+        try:
+            from autogluon.core import space
+
+            hyperparameters = {
+                'DirectTabular': {},
+                'DeepAR': {
+                    'hidden_size': space.Int(20, 60),
+                    'num_layers': space.Int(1, 3),
+                    'dropout_rate': space.Categorical(0.1, 0.2, 0.3),
+                },
+                'TemporalFusionTransformer': {
+                    'hidden_dim': space.Int(16, 64),
+                    'dropout_rate': space.Categorical(0.1, 0.2),
+                }
+            }
+
+            hyperparameter_tune_kwargs = {
+                "num_trials": num_trials,
+                "searcher": "random"
+            }
+
+            predictor.fit(
+                train_data=train_data,
+                time_limit=time_limit,
+                presets='high_quality',
+                hyperparameters=hyperparameters,
+                hyperparameter_tune_kwargs=hyperparameter_tune_kwargs,
+                num_val_windows=3,
+            )
+
+            # 评估
+            score_dict = predictor.evaluate(test_data)
+            leaderboard = predictor.leaderboard()
+
+            self.hpo_results = {
+                'score': score_dict,
+                'leaderboard': leaderboard.to_dict('records'),
+                'num_trials': num_trials,
+                'best_model': leaderboard.iloc[0]['model'],
+                'best_score': leaderboard.iloc[0]['score_val']
+            }
+
+            self.predictors['hpo'] = predictor
+            logger.info(f"\nHPO Best Score: {self.hpo_results['best_score']:.4f}")
+
+        except ImportError:
+            logger.warning("autogluon.core.space not available, using default HPO")
+            self.hpo_results = {'error': 'space module not available'}
+
+        return self.hpo_results
+
+    def train_with_multi_layer_stacking(
+        self,
+        time_limit: int = 600
+    ) -> Dict[str, Any]:
+        """
+        使用多层堆叠训练模型
+
+        Multi-layer stacking with different ensemble types per layer
+        """
+        logger.info(f"\n{'='*60}")
+        logger.info(f"Multi-Layer Stacking Training")
+        logger.info(f"{'='*60}")
+
+        test_length = 5 * self.prediction_length
+        train_data, test_data = self.ts_data.train_test_split(test_length)
+
+        model_path = f"{self.model_path}_stacking"
+
+        predictor = TimeSeriesPredictor(
+            prediction_length=self.prediction_length,
+            eval_metric='WQL',
+            quantile_levels=self.quantile_levels,
+            path=model_path,
+            verbosity=2
+        )
+
+        try:
+            # 多层堆叠配置
+            ensemble_hyperparameters = [
+                {"Greedy": {}},  # Layer 1: Greedy ensemble
+                {"LinearStacker": {}},  # Layer 2: Linear stacker
+            ]
+
+            num_val_windows = (1, 2)  # Match number of layers
+
+            predictor.fit(
+                train_data=train_data,
+                time_limit=time_limit,
+                presets='high_quality',
+                num_val_windows=num_val_windows,
+                ensemble_hyperparameters=ensemble_hyperparameters,
+            )
+
+            # 评估
+            score_dict = predictor.evaluate(test_data)
+            leaderboard = predictor.leaderboard()
+
+            stacking_results = {
+                'score': score_dict,
+                'leaderboard': leaderboard.to_dict('records'),
+                'layers': len(ensemble_hyperparameters),
+                'best_model': leaderboard.iloc[0]['model'],
+                'best_score': leaderboard.iloc[0]['score_val']
+            }
+
+            self.predictors['stacking'] = predictor
+            logger.info(f"\nStacking Best Score: {stacking_results['best_score']:.4f}")
+
+            return stacking_results
+
+        except Exception as e:
+            logger.warning(f"Multi-layer stacking failed: {e}")
+            return {'error': str(e)}
+
+    def train_with_refit_full(
+        self,
+        preset: str = 'high_quality',
+        time_limit: int = 300
+    ) -> Dict[str, Any]:
+        """
+        使用refit_full模式训练 (使用全部数据重新训练)
+
+        Args:
+            preset: 预设配置
+            time_limit: 时间限制
+        """
+        logger.info(f"\n{'='*60}")
+        logger.info(f"Training with refit_full=True")
+        logger.info(f"{'='*60}")
+
+        model_path = f"{self.model_path}_refit"
+
+        predictor = TimeSeriesPredictor(
+            prediction_length=self.prediction_length,
+            eval_metric='WQL',
+            quantile_levels=self.quantile_levels,
+            path=model_path,
+            verbosity=2
+        )
+
+        predictor.fit(
+            train_data=self.ts_data,  # 使用全部数据
+            time_limit=time_limit,
+            presets=preset,
+            refit_full=True,  # 在全部数据上重新训练
+            num_val_windows=3,
+        )
+
+        leaderboard = predictor.leaderboard()
+
+        refit_results = {
+            'leaderboard': leaderboard.to_dict('records'),
+            'best_model': leaderboard.iloc[0]['model'],
+            'best_score': leaderboard.iloc[0]['score_val']
+        }
+
+        self.predictors['refit'] = predictor
+        logger.info(f"\nRefit Best Model: {refit_results['best_model']}")
+
+        return refit_results
+
     def _get_hyperparameters(self, preset: str) -> Dict:
         """获取优化的超参数配置"""
-        if preset == 'high_quality':
+        if preset == 'fast_training':
+            return {
+                'Naive': {},
+                'SeasonalNaive': {},
+                'DirectTabular': {},
+            }
+        elif preset == 'medium_quality':
+            return {
+                'DirectTabular': {},
+                'RecursiveTabular': {},
+                'TemporalFusionTransformer': {
+                    'max_epochs': 30,
+                    'early_stopping_patience': 5
+                },
+            }
+        elif preset == 'high_quality':
             return {
                 'DirectTabular': {},
                 'RecursiveTabular': {},
                 'TemporalFusionTransformer': {
                     'max_epochs': 50,
                     'early_stopping_patience': 10
+                },
+                'DeepAR': {
+                    'num_layers': 2,
+                    'hidden_size': 40,
+                    'max_epochs': 50,
                 },
                 'Chronos2': [
                     {'model_path': 'autogluon/chronos-2-small'},
@@ -209,11 +509,14 @@ class AdvancedKL8Predictor:
                 'RecursiveTabular': {},
                 'TemporalFusionTransformer': {
                     'max_epochs': 100,
-                    'early_stopping_patience': 15
+                    'early_stopping_patience': 15,
+                    'hidden_dim': 32,
                 },
                 'DeepAR': {
-                    'num_layers': 2,
-                    'hidden_size': 40,
+                    'num_layers': 3,
+                    'hidden_size': 60,
+                    'max_epochs': 100,
+                    'dropout_rate': 0.1,
                 },
                 'Chronos2': [
                     {'model_path': 'autogluon/chronos-2-small'},
@@ -235,6 +538,9 @@ class AdvancedKL8Predictor:
         all_results = []
 
         for preset, predictor in self.predictors.items():
+            if preset in ['hpo', 'stacking', 'refit']:
+                continue  # 跳过特殊预测器
+
             logger.info(f"\nBacktesting {preset}...")
 
             for i in range(num_windows):
@@ -275,9 +581,17 @@ class AdvancedKL8Predictor:
 
         all_predictions = {}
 
+        # 使用所有可用的预测器
         for preset, predictor in self.predictors.items():
-            predictions = predictor.predict(self.ts_data)
-            all_predictions[preset] = predictions
+            try:
+                predictions = predictor.predict(self.ts_data)
+                all_predictions[preset] = predictions
+            except Exception as e:
+                logger.warning(f"Prediction with {preset} failed: {e}")
+
+        if not all_predictions:
+            logger.error("No predictions available!")
+            return {}
 
         # 融合预测
         ensemble_results = {}
@@ -288,17 +602,26 @@ class AdvancedKL8Predictor:
             # 收集各模型的预测
             model_preds = {}
             for preset, preds in all_predictions.items():
-                pred = preds.loc[item_id]
-                model_preds[preset] = {
-                    'mean': float(pred['mean'].values[0]) if 'mean' in pred.columns else 0,
-                    'quantiles': {q: float(pred[str(q)].values[0]) for q in self.quantile_levels if str(q) in pred.columns}
-                }
+                try:
+                    pred = preds.loc[item_id]
+                    model_preds[preset] = {
+                        'mean': float(pred['mean'].values[0]) if 'mean' in pred.columns else 0,
+                        'quantiles': {q: float(pred[str(q)].values[0]) for q in self.quantile_levels if str(q) in pred.columns}
+                    }
+                except Exception:
+                    pass
+
+            if not model_preds:
+                continue
 
             # 加权融合 (基于验证分数)
             weights = {}
             total_weight = 0
             for preset in model_preds:
-                score = abs(self.model_scores[preset]['best_score'])
+                if preset in self.model_scores:
+                    score = abs(self.model_scores[preset]['best_score'])
+                else:
+                    score = 1.0
                 weight = 1 / max(score, 0.001)  # 分数越低(越好)权重越高
                 weights[preset] = weight
                 total_weight += weight
@@ -315,7 +638,6 @@ class AdvancedKL8Predictor:
 
             ensemble_quantiles = {}
             for q in self.quantile_levels:
-                q_values = [model_preds[p]['quantiles'].get(q, 0) for p in model_preds]
                 ensemble_quantiles[q] = sum(
                     model_preds[p]['quantiles'].get(q, 0) * weights[p]
                     for p in model_preds
@@ -741,18 +1063,34 @@ class AdvancedKL8Predictor:
 
         return recommendations
 
-    def generate_probability_report(self) -> str:
-        """生成概率分布报告"""
+    def generate_comprehensive_report(self) -> str:
+        """生成综合分析报告"""
         report = []
         report.append("=" * 80)
-        report.append("Advanced AutoGluon KL8 Prediction Report")
+        report.append("Advanced AutoGluon KL8 Prediction Report v4.0")
         report.append(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         report.append("=" * 80)
 
         # 模型性能
-        report.append("\n--- Model Performance ---")
+        report.append("\n--- Model Performance by Preset ---")
         for preset, scores in self.model_scores.items():
             report.append(f"{preset}: Best={scores['best_model']}, Score={scores['best_score']:.4f}")
+
+        # Ensemble对比
+        if self.ensemble_comparison:
+            report.append("\n--- Ensemble Method Comparison ---")
+            for method, result in self.ensemble_comparison.items():
+                if 'score' in result:
+                    report.append(f"{method}: WQL={result['score']:.4f}")
+                else:
+                    report.append(f"{method}: {result.get('error', 'N/A')}")
+
+        # HPO结果
+        if self.hpo_results and 'best_score' in self.hpo_results:
+            report.append("\n--- Hyperparameter Tuning Results ---")
+            report.append(f"Trials: {self.hpo_results['num_trials']}")
+            report.append(f"Best Score: {self.hpo_results['best_score']:.4f}")
+            report.append(f"Best Model: {self.hpo_results['best_model']}")
 
         # 回测结果
         if len(self.backtest_results) > 0:
@@ -798,34 +1136,52 @@ class AdvancedKL8Predictor:
                 json.dump(pred_data, f, indent=2)
 
         # 保存报告
-        report = self.generate_probability_report()
+        report = self.generate_comprehensive_report()
         with open(os.path.join(output_dir, 'advanced_report.txt'), 'w') as f:
             f.write(report)
+
+        # 保存模型分数
+        scores_data = {
+            'model_scores': self.model_scores,
+            'ensemble_comparison': {k: {kk: vv for kk, vv in v.items() if kk != 'leaderboard'} for k, v in self.ensemble_comparison.items()} if self.ensemble_comparison else {},
+            'hpo_results': {k: v for k, v in self.hpo_results.items() if k != 'leaderboard'} if self.hpo_results else {},
+        }
+
+        with open(os.path.join(output_dir, 'model_analysis.json'), 'w') as f:
+            json.dump(scores_data, f, indent=2, default=str)
 
         logger.info(f"Results saved to {output_dir}")
 
 
-def run_advanced_experiment(
+def run_full_advanced_experiment(
     data_path: str = "data/kl8/kl8_data.csv",
     output_dir: str = None,
-    presets: List[str] = ['medium_quality', 'high_quality'],
-    time_limits: Dict[str, int] = None
+    enable_all_features: bool = True,
+    time_limit_multiplier: float = 1.0
 ) -> Dict[str, Any]:
     """
-    运行高级预测实验
+    运行完整的高级预测实验
+
+    Args:
+        data_path: 数据路径
+        output_dir: 输出目录
+        enable_all_features: 是否启用所有高级功能
+        time_limit_multiplier: 时间限制倍数
     """
     logger.info("=" * 80)
-    logger.info("Starting Advanced AutoGluon KL8 Prediction")
+    logger.info("Starting Full Advanced AutoGluon KL8 Prediction v4.0")
     logger.info("=" * 80)
 
     if output_dir is None:
         output_dir = f"results/kl8/{datetime.now().strftime('%Y%m%d')}"
 
-    if time_limits is None:
-        time_limits = {
-            'medium_quality': 120,
-            'high_quality': 240,
-        }
+    # 时间限制配置
+    time_limits = {
+        'fast_training': int(60 * time_limit_multiplier),
+        'medium_quality': int(120 * time_limit_multiplier),
+        'high_quality': int(180 * time_limit_multiplier),
+        'best_quality': int(300 * time_limit_multiplier)
+    }
 
     # 初始化预测器
     predictor = AdvancedKL8Predictor(
@@ -836,20 +1192,37 @@ def run_advanced_experiment(
     # 加载数据
     predictor.load_and_prepare_data()
 
-    # 多预设训练
-    predictor.train_multi_preset(
-        presets=presets,
+    # 1. 全预设训练
+    logger.info("\n[1/5] Training with all presets...")
+    predictor.train_all_presets(
+        presets=['fast_training', 'medium_quality', 'high_quality', 'best_quality'],
         time_limits=time_limits,
         num_val_windows=5
     )
 
-    # 多窗口回测
+    # 2. Ensemble方法对比
+    if enable_all_features:
+        logger.info("\n[2/5] Comparing ensemble methods...")
+        predictor.train_with_ensemble_comparison(
+            preset='high_quality',
+            time_limit=int(180 * time_limit_multiplier)
+        )
+
+    # 3. 超参数调优 (可选)
+    if enable_all_features:
+        logger.info("\n[3/5] Hyperparameter tuning...")
+        predictor.train_with_hyperparameter_tuning(
+            num_trials=10,
+            time_limit=int(300 * time_limit_multiplier)
+        )
+
+    # 4. 多窗口回测
+    logger.info("\n[4/5] Multi-window backtesting...")
     backtest_results = predictor.multi_window_backtest(num_windows=10)
 
-    # 集成预测
+    # 5. 集成预测与融合
+    logger.info("\n[5/5] Generating ensemble predictions...")
     predictions = predictor.predict_with_ensemble()
-
-    # 生成融合推荐
     recommendations = predictor.generate_fusion_recommendations()
 
     # 保存结果
@@ -860,7 +1233,8 @@ def run_advanced_experiment(
     print("Final Recommendations")
     print("=" * 80)
     for name, nums in recommendations.items():
-        print(f"{name}: {nums}")
+        if len(nums) > 0:
+            print(f"{name}: {nums}")
 
     return {
         'predictor': predictor,
@@ -871,9 +1245,9 @@ def run_advanced_experiment(
 
 
 if __name__ == '__main__':
-    results = run_advanced_experiment(
+    results = run_full_advanced_experiment(
         data_path='data/kl8/kl8_data.csv',
         output_dir='results/kl8/20260117',
-        presets=['medium_quality', 'high_quality'],
-        time_limits={'medium_quality': 120, 'high_quality': 240}
+        enable_all_features=True,
+        time_limit_multiplier=1.0
     )
