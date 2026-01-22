@@ -350,8 +350,9 @@ class ZoneCoverageOptimizer:
         for num in candidates:
             by_zone[self._get_zone(num)].append(num)
         
-        # 目标：每个区间选 pick_count/4 个
-        target_per_zone = max(1, pick_count // 4)
+        # 目标：每个区间至少选 1 个 (Relaxed from pick_count // 4)
+        # This allows for unbalanced distributions (e.g. 8-1-1-0) if trends are strong
+        target_per_zone = 1
         
         result = []
         zone_counts = {i: 0 for i in range(4)}

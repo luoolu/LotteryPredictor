@@ -2928,7 +2928,8 @@ class JackpotAnalyzer:
                 break
             if num not in selected:
                 zone_idx = (num - 1) // 20
-                if zone_counts[zone_idx] < pick_count // 3:  # Max per zone
+                # Relaxed constraint: allow up to 80% concentration (was // 3)
+                if zone_counts[zone_idx] < int(pick_count * 0.8):  # Max per zone (Relaxed)
                     selected.append(num)
                     zone_counts[zone_idx] += 1
         
