@@ -948,15 +948,11 @@ class AdvancedKL8Predictor:
 
         selected = []
 
-        # 1. 按区间配额选择
-        zone_quota = {
-            zone: stats['predicted']
-            for zone, stats in zones.items()
-        }
-
-        for zone, quota in zone_quota.items():
+        # 1. 按区间配额选择 (Relaxed: Minimum 1 per zone)
+        for zone in self.zones:
             zone_nums = [n for n in base_pool if n in self.zones[zone]]
-            selected.extend(zone_nums[:quota])
+            if zone_nums:
+                selected.append(zone_nums[0])
 
         # 2. 确保连号 (如果预测有连号)
         if consecutive['predicted_consecutive'] > 0:
@@ -984,6 +980,13 @@ class AdvancedKL8Predictor:
             while current_odd < target_odd and odd_candidates and len(selected) < 10:
                 selected.append(odd_candidates.pop(0))
                 current_odd += 1
+
+        # 5. Fill remaining with top probability numbers
+        for n in base_pool:
+            if len(selected) >= 10:
+                break
+            if n not in selected:
+                selected.append(n)
 
         return sorted(selected[:10])
 
@@ -1247,7 +1250,7 @@ def run_full_advanced_experiment(
 if __name__ == '__main__':
     results = run_full_advanced_experiment(
         data_path='data/kl8/kl8_data.csv',
-        output_dir='results/kl8/20260117',
+        output_dir='results/kl8/20260122',
         enable_all_features=True,
         time_limit_multiplier=1.0
     )
