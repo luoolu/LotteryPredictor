@@ -557,12 +557,14 @@ class AdvancedKL8Predictor:
                 'RecursiveTabular': {},
                 'TemporalFusionTransformer': {
                     'max_epochs': 50,
-                    'early_stopping_patience': 10
+                    'early_stopping_patience': 10,
+                    'context_length': 30
                 },
                 'DeepAR': {
                     'num_layers': 2,
                     'hidden_size': 40,
                     'max_epochs': 50,
+                    'context_length': 30
                 },
                 'Chronos2': [
                     {'model_path': 'autogluon/chronos-2-small'},
@@ -576,12 +578,14 @@ class AdvancedKL8Predictor:
                     'max_epochs': 100,
                     'early_stopping_patience': 15,
                     'hidden_dim': 32,
+                    'context_length': 30
                 },
                 'DeepAR': {
                     'num_layers': 3,
                     'hidden_size': 60,
                     'max_epochs': 100,
                     'dropout_rate': 0.1,
+                    'context_length': 30
                 },
                 'Chronos2': [
                     {'model_path': 'autogluon/chronos-2-small'},
@@ -754,8 +758,8 @@ class AdvancedKL8Predictor:
         # P90加成 (上尾概率)
         p90_bonus = quantiles.get(0.9, 0) * 15
 
-        # P95加成 (极端情况)
-        p95_bonus = quantiles.get(0.95, 0) * 5
+        # P95加成 (极端情况) - Boosted from 5 to 10 to reward high confidence
+        p95_bonus = quantiles.get(0.95, 0) * 10
 
         # 确定性加成 (区间越窄越确定)
         certainty_bonus = max(0, (1 - ci_width) * 10)
@@ -781,8 +785,8 @@ class AdvancedKL8Predictor:
                 break
             gap += 1
 
-        # 热号加成
-        hot_bonus = freq * 5
+        # 热号加成 - Boosted from 5 to 20 (Stronger emphasis on hot numbers)
+        hot_bonus = freq * 20
 
         # 超期加成 (遗漏>5期)
         overdue_bonus = min(gap - 5, 10) * 0.5 if gap > 5 else 0
