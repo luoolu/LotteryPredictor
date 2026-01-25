@@ -1,0 +1,186 @@
+{
+  "timestamp": "2026-01-25T20:07:15.569757",
+  "core_methods": [],
+  "extended_features": [],
+  "random_search": [],
+  "best_combination": {
+    "methods": [
+      "recency",
+      "cold",
+      "gap",
+      "cooccurrence",
+      "zone_balance"
+    ],
+    "weights": [
+      0.0030774321011119983,
+      0.2299507948972984,
+      0.04411941205814268,
+      0.30978756515800193,
+      0.413064795785445
+    ],
+    "avg_hits": 6.44,
+    "std_hits": 1.8238420984284796,
+    "max_hits": 10,
+    "min_hits": 2,
+    "hit_rate_7plus": 46.0,
+    "hit_rate_8plus": 30.0,
+    "hit_rate_9plus": 15.0,
+    "hit_rate_10plus": 3.0,
+    "hit_distribution": {
+      "6": 28,
+      "9": 12,
+      "7": 16,
+      "8": 15,
+      "5": 11,
+      "3": 5,
+      "2": 2,
+      "4": 8,
+      "10": 3
+    },
+    "diversity_penalty": 0.07894037740300615
+  },
+  "method_performance": [
+    {
+      "method": "cooccurrence",
+      "avg_hits": 6.15,
+      "hit_rate_9plus": 10.0,
+      "max_hits": 10
+    },
+    {
+      "method": "gap",
+      "avg_hits": 5.11,
+      "hit_rate_9plus": 3.0,
+      "max_hits": 10
+    },
+    {
+      "method": "recency",
+      "avg_hits": 5.1,
+      "hit_rate_9plus": 1.0,
+      "max_hits": 9
+    },
+    {
+      "method": "zone_balance",
+      "avg_hits": 5.07,
+      "hit_rate_9plus": 3.0,
+      "max_hits": 10
+    },
+    {
+      "method": "cold",
+      "avg_hits": 5.07,
+      "hit_rate_9plus": 4.0,
+      "max_hits": 9
+    },
+    {
+      "method": "momentum",
+      "avg_hits": 5.03,
+      "hit_rate_9plus": 2.0,
+      "max_hits": 9
+    },
+    {
+      "method": "frequency",
+      "avg_hits": 4.87,
+      "hit_rate_9plus": 1.0,
+      "max_hits": 9
+    },
+    {
+      "method": "tail",
+      "avg_hits": 4.81,
+      "hit_rate_9plus": 6.0,
+      "max_hits": 10
+    }
+  ],
+  "random_search_best": {
+    "methods": [
+      "recency",
+      "cold",
+      "gap",
+      "cooccurrence",
+      "zone_balance"
+    ],
+    "weights": [
+      0.0030774321011119983,
+      0.2299507948972984,
+      0.04411941205814268,
+      0.30978756515800193,
+      0.413064795785445
+    ],
+    "avg_hits": 6.54,
+    "std_hits": 1.9412367192076292,
+    "max_hits": 10,
+    "min_hits": 2,
+    "hit_rate_7plus": 50.0,
+    "hit_rate_8plus": 38.0,
+    "hit_rate_9plus": 18.0,
+    "hit_rate_10plus": 4.0,
+    "hit_distribution": {
+      "9": 7,
+      "5": 8,
+      "7": 6,
+      "8": 10,
+      "6": 9,
+      "4": 5,
+      "3": 2,
+      "10": 2,
+      "2": 1
+    },
+    "diversity_penalty": 0.07894037740300615
+  },
+  "today_prediction": {
+    "top_20": [
+      1,
+      7,
+      11,
+      14,
+      15,
+      20,
+      26,
+      30,
+      32,
+      40,
+      43,
+      47,
+      48,
+      53,
+      54,
+      57,
+      62,
+      65,
+      69,
+      75
+    ],
+    "top_10": [
+      1,
+      7,
+      15,
+      20,
+      26,
+      43,
+      48,
+      54,
+      62,
+      69
+    ],
+    "scores": {
+      "1": "0.5877",
+      "7": "0.5531",
+      "11": "0.5363",
+      "14": "0.5503",
+      "15": "0.5829",
+      "20": "0.5447",
+      "26": "0.5550",
+      "30": "0.5284",
+      "32": "0.5142",
+      "40": "0.5416",
+      "43": "0.5643",
+      "47": "0.5641",
+      "48": "0.5574",
+      "53": "0.5513",
+      "54": "0.5543",
+      "57": "0.5353",
+      "62": "0.5531",
+      "65": "0.5345",
+      "69": "0.5358",
+      "75": "0.5170"
+    }
+  }
+}
