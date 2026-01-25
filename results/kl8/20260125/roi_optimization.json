@@ -1,0 +1,133 @@
+{
+  "backtest": {
+    "conservative": {
+      "total_investment": 200,
+      "total_return": 58,
+      "net_profit": -142,
+      "roi": -71.0,
+      "win_rate": 3.0,
+      "max_drawdown": "-140",
+      "sharpe_ratio": -12.482397825257971,
+      "best_hit": 6
+    },
+    "fusion": {
+      "total_investment": 200,
+      "total_return": 2278,
+      "net_profit": 2078,
+      "roi": 1039.0,
+      "win_rate": 10.0,
+      "max_drawdown": "-71",
+      "sharpe_ratio": 1.9877235016250763,
+      "best_hit": 8
+    },
+    "aggressive": {
+      "total_investment": 200,
+      "total_return": 114,
+      "net_profit": -86,
+      "roi": -43.0,
+      "win_rate": 8.0,
+      "max_drawdown": "-122",
+      "sharpe_ratio": -4.11008640436265,
+      "best_hit": 6
+    }
+  },
+  "today_plans": [
+    {
+      "strategy": "conservative",
+      "numbers": [
+        9,
+        10,
+        13,
+        28,
+        36,
+        43,
+        50,
+        57,
+        57,
+        67
+      ],
+      "bet_amount": 2,
+      "expected_return": 20,
+      "confidence": 0.7
+    },
+    {
+      "strategy": "fusion",
+      "numbers": [
+        1,
+        3,
+        5,
+        9,
+        10,
+        13,
+        43,
+        67,
+        72,
+        73
+      ],
+      "bet_amount": 2,
+      "expected_return": 15,
+      "confidence": 0.5
+    },
+    {
+      "strategy": "aggressive",
+      "numbers": [
+        1,
+        12,
+        26,
+        29,
+        38,
+        40,
+        44,
+        46,
+        72,
+        80
+      ],
+      "bet_amount": 2,
+      "expected_return": 50,
+      "confidence": 0.3
+    }
+  ],
+  "recommendations": {
+    "best_strategy": "fusion",
+    "best_roi": 1039.0,
+    "short_term_top10": [
+      57,
+      67,
+      73,
+      28,
+      43,
+      9,
+      10,
+      13,
+      3,
+      5
+    ],
+    "overdue_top10": [
+      26,
+      1,
+      72,
+      44,
+      46,
+      80,
+      38,
+      12,
+      41,
+      29
+    ],
+    "momentum_nums": [
+      43,
+      9,
+      10,
+      13,
+      57
+    ],
+    "streak_nums": [
+      28,
+      36,
+      50,
+      57,
+      67,
+      73
+    ]
+  }
+}
