@@ -340,6 +340,72 @@ class ChronosPredictor:
 
         return sorted([num for num, _ in self.get_top_numbers(predictions, n_numbers)])
 
+    def get_prediction(self, historical_data: np.ndarray) -> 'ModelPrediction':
+        """
+        获取预测结果（兼容MultiModelFusion接口）
+
+        Args:
+            historical_data: 历史数据 (n_periods, 20)
+
+        Returns:
+            ModelPrediction对象
+        """
+        from dataclasses import dataclass
+        from typing import Dict, List, Any
+
+        @dataclass
+        class ModelPrediction:
+            """模型预测结果"""
+            model_name: str
+            number_scores: Dict[int, float]
+            top_numbers: List[int]
+            confidence: float
+            metadata: Dict[str, Any]
+
+        # 将numpy数组转换为DataFrame
+        number_cols = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
+        df = pd.DataFrame(historical_data, columns=number_cols)
+
+        # 运行预测
+        predictions = self.predict_probabilities(df)
+
+        # 提取分数
+        number_scores = {num: pred['probability'] for num, pred in predictions.items()}
+
+        # 归一化
+        total = sum(number_scores.values())
+        if total > 0:
+            number_scores = {k: v/total for k, v in number_scores.items()}
+
+        # Top numbers
+        sorted_nums = sorted(number_scores.items(), key=lambda x: x[1], reverse=True)
+        top_numbers = [num for num, _ in sorted_nums[:20]]
+
+        # 计算置信度
+        top_probs = [predictions[num]['probability'] for num in top_numbers[:10]]
+        confidence = np.mean(top_probs) / 0.25 if predictions else 0.5  # 0.25是期望概率
+        confidence = min(1.0, max(0.0, confidence))
+
+        return ModelPrediction(
+            model_name=f"Chronos-{self.model_size}",
+            number_scores=number_scores,
+            top_numbers=top_numbers,
+            confidence=confidence,
+            metadata={
+                "model_size": self.model_size,
+                "model_name": self.model_name,
+                "is_loaded": self.is_loaded
+            }
+        )
+
+    @property
+    def is_available(self) -> bool:
+        """检查模型是否可用"""
+        if self.is_loaded:
+            return True
+        # 尝试加载
+        return self.load_model()
+
 
 class ChronosKL8Analyzer:
     """
