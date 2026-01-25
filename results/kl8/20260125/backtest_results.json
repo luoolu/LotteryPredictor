@@ -1,0 +1,46 @@
+[
+  {
+    "strategy": "冷号策略",
+    "avg_hits": 2.56,
+    "std_hits": 1.3734627770711516,
+    "max_hits": 8,
+    "hit_rate_5plus": 7.000000000000001,
+    "sharpe_ratio": 0.09389246930625483,
+    "lift_ratio": 1.0240409616384656,
+    "p_value": 0.64079036710126,
+    "confidence": "低置信度"
+  },
+  {
+    "strategy": "均衡策略",
+    "avg_hits": 2.5,
+    "std_hits": 1.2124355652982142,
+    "max_hits": 5,
+    "hit_rate_5plus": 6.0,
+    "sharpe_ratio": -1.2893167424406087,
+    "lift_ratio": 0.9973669512487033,
+    "p_value": 0.959546173377451,
+    "confidence": "低置信度"
+  },
+  {
+    "strategy": "热号策略",
+    "avg_hits": 2.44,
+    "std_hits": 1.3365627557282898,
+    "max_hits": 6,
+    "hit_rate_5plus": 6.0,
+    "sharpe_ratio": -0.4334229335982616,
+    "lift_ratio": 0.9755707488704969,
+    "p_value": 0.6374873407252653,
+    "confidence": "低置信度"
+  },
+  {
+    "strategy": "随机基准",
+    "avg_hits": 2.35,
+    "std_hits": 1.2196310917650468,
+    "max_hits": 6,
+    "hit_rate_5plus": 6.0,
+    "sharpe_ratio": -0.6591436428316362,
+    "lift_ratio": 0.9416195856873824,
+    "p_value": 0.25900154490359856,
+    "confidence": "低置信度"
+  }
+]
