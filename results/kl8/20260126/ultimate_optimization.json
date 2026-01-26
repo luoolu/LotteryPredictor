@@ -1,0 +1,188 @@
+{
+  "timestamp": "2026-01-26T16:26:29.980565",
+  "single_features": [
+    {
+      "feature": "tail",
+      "avg_hits": 5.14,
+      "hit_rate_9plus": 3.0,
+      "sharpe": 0.08551217754684862
+    },
+    {
+      "feature": "gap",
+      "avg_hits": 5.13,
+      "hit_rate_9plus": 3.0,
+      "sharpe": 0.0743999406561439
+    },
+    {
+      "feature": "zone_balance",
+      "avg_hits": 5.1,
+      "hit_rate_9plus": 0.0,
+      "sharpe": 0.06884279168881911
+    },
+    {
+      "feature": "cooccurrence",
+      "avg_hits": 5.03,
+      "hit_rate_9plus": 2.0,
+      "sharpe": 0.019248561503568067
+    },
+    {
+      "feature": "recency",
+      "avg_hits": 5.02,
+      "hit_rate_9plus": 1.0,
+      "sharpe": 0.011586459856265522
+    },
+    {
+      "feature": "frequency",
+      "avg_hits": 4.99,
+      "hit_rate_9plus": 1.0,
+      "sharpe": -0.005616644999708998
+    },
+    {
+      "feature": "sum",
+      "avg_hits": 4.96,
+      "hit_rate_9plus": 1.0,
+      "sharpe": -0.02510612513918976
+    },
+    {
+      "feature": "odd_even",
+      "avg_hits": 4.94,
+      "hit_rate_9plus": 1.0,
+      "sharpe": -0.03681325745861227
+    },
+    {
+      "feature": "consecutive",
+      "avg_hits": 4.89,
+      "hit_rate_9plus": 5.0,
+      "sharpe": -0.055715639361158045
+    },
+    {
+      "feature": "momentum",
+      "avg_hits": 4.79,
+      "hit_rate_9plus": 3.0,
+      "sharpe": -0.11877676942555568
+    }
+  ],
+  "bayesian": {
+    "weights": {
+      "frequency": 0.0008788275716909171,
+      "recency": 0.027081242060576532,
+      "momentum": 0.07183102162224837,
+      "gap": 0.019271207774286883,
+      "consecutive": 0.2534578884993503,
+      "zone_balance": 0.17942674770863312,
+      "odd_even": 0.061018619333681474,
+      "tail": 0.027608800261008613,
+      "sum": 0.12964202347644255,
+      "cooccurrence": 0.22978362169208125
+    },
+    "avg_hits": 5.03,
+    "hit_rate_9plus": 4.0,
+    "max_hits": 9
+  },
+  "genetic": {
+    "weights": {
+      "frequency": 0.0015728395992267395,
+      "recency": 0.10529121317212607,
+      "momentum": 0.023903106515282876,
+      "gap": 0.08174772755565511,
+      "consecutive": 0.11298667987083003,
+      "zone_balance": 0.2140482708291157,
+      "odd_even": 0.2266998258826889,
+      "tail": 0.10545857749321,
+      "sum": 0.07425902584825603,
+      "cooccurrence": 0.0540327332336086
+    },
+    "avg_hits": 4.93,
+    "hit_rate_9plus": 4.0,
+    "max_hits": 10
+  },
+  "ensemble": {
+    "avg_hits": 5.03,
+    "std_hits": 1.6997352735058482,
+    "max_hits": 9,
+    "hit_rate_8plus": 9.0,
+    "hit_rate_9plus": 4.0,
+    "hit_rate_10plus": 0.0
+  },
+  "best_method": "bayesian",
+  "best_weights": {
+    "frequency": 0.0008788275716909171,
+    "recency": 0.027081242060576532,
+    "momentum": 0.07183102162224837,
+    "gap": 0.019271207774286883,
+    "consecutive": 0.2534578884993503,
+    "zone_balance": 0.17942674770863312,
+    "odd_even": 0.061018619333681474,
+    "tail": 0.027608800261008613,
+    "sum": 0.12964202347644255,
+    "cooccurrence": 0.22978362169208125
+  },
+  "final_prediction": {
+    "top_20": [
+      10,
+      17,
+      21,
+      23,
+      25,
+      28,
+      32,
+      36,
+      38,
+      40,
+      43,
+      47,
+      49,
+      51,
+      54,
+      55,
+      58,
+      60,
+      62,
+      72
+    ],
+    "top_10": [
+      10,
+      17,
+      21,
+      23,
+      25,
+      28,
+      32,
+      36,
+      38,
+      40
+    ],
+    "scores": {
+      "10": "0.7232",
+      "17": "0.6751",
+      "21": "0.7084",
+      "23": "0.6619",
+      "25": "0.7169",
+      "28": "0.6860",
+      "32": "0.6896",
+      "36": "0.7577",
+      "38": "0.6816",
+      "40": "0.6568",
+      "43": "0.6932",
+      "47": "0.6858",
+      "49": "0.6587",
+      "51": "0.7120",
+      "54": "0.7694",
+      "55": "0.7390",
+      "58": "0.6720",
+      "60": "0.7388",
+      "62": "0.7446",
+      "72": "0.6631"
+    }
+  },
+  "best_metrics": {
+    "avg_hits": 5.03,
+    "std_hits": 1.6997352735058482,
+    "max_hits": 9,
+    "hit_rate_7plus": 19.0,
+    "hit_rate_8plus": 9.0,
+    "hit_rate_9plus": 4.0,
+    "hit_rate_10plus": 0.0,
+    "sharpe_ratio": 0.01764979689356308
+  }
+}
