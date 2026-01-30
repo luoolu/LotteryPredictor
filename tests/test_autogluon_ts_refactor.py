@@ -21,6 +21,11 @@ class TestAutoGluonTSRefactor(unittest.TestCase):
         self.assertIn("PerQuantileTabular", skipped)
         self.assertIn("LinearStacker", skipped)
 
+    def test_timeseries_dataframe_uses_datetime_index(self):
+        predictor = AdvancedKL8Predictor(data_path="data/kl8/kl8_data.csv")
+        ts = predictor.load_and_prepare_data()
+        self.assertEqual(ts.freq, "D")
+
 
 if __name__ == "__main__":
     unittest.main()

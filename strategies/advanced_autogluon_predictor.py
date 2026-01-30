@@ -128,10 +128,8 @@ class AdvancedKL8Predictor:
 
         return allowed, skipped
 
-    def _build_timeseries_long_df(self, df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
-        """Build long-form dataframe with datetime timestamps and static features."""
-        number_cols = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
-
+    def _coerce_date_series(self, df: pd.DataFrame) -> pd.Series:
+        """Parse Date column to datetime with a safe fallback."""
         date_series = pd.to_datetime(df.get('Date'), errors='coerce')
         if date_series.isna().any():
             logger.warning("Date parsing had NaT values; falling back to daily range.")
@@ -143,21 +141,28 @@ class AdvancedKL8Predictor:
                 pd.date_range(start=start_date, periods=len(df), freq="D"),
                 index=df.index
             )
+        return date_series
 
+    def _build_timeseries_long_df(self, df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
+        """Build long-form dataframe with datetime timestamps and static features."""
+        number_cols = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
         df = df.copy()
-        df['date'] = date_series
+        if 'date' not in df.columns:
+            df['date'] = self._coerce_date_series(df)
         df = df.sort_values('date').reset_index(drop=True)
 
-        matrix = np.zeros((len(df), 80))
+        full_dates = pd.date_range(df['date'].min(), df['date'].max(), freq="D")
+        item_ids = [f'num_{i:02d}' for i in range(1, 81)]
+        wide_df = pd.DataFrame(0, index=full_dates, columns=item_ids, dtype=float)
+
         for idx, row in df.iterrows():
             nums = row[number_cols].values
             for n in nums:
                 if 1 <= n <= 80:
-                    matrix[idx, n - 1] = 1.0
+                    wide_df.loc[row['date'], f'num_{n:02d}'] = 1.0
 
-        item_ids = [f'num_{i:02d}' for i in range(1, 81)]
-        wide_df = pd.DataFrame(matrix, columns=item_ids)
-        wide_df['timestamp'] = df['date'].values
+        wide_df.index.name = 'timestamp'
+        wide_df = wide_df.reset_index()
 
         freq_5 = wide_df[item_ids].rolling(window=5).sum().fillna(0)
         freq_10 = wide_df[item_ids].rolling(window=10).sum().fillna(0)
@@ -167,9 +172,9 @@ class AdvancedKL8Predictor:
         freq_10.columns = [f"{c}_freq10" for c in item_ids]
         freq_30.columns = [f"{c}_freq30" for c in item_ids]
 
-        freq_5['timestamp'] = df['date'].values
-        freq_10['timestamp'] = df['date'].values
-        freq_30['timestamp'] = df['date'].values
+        freq_5['timestamp'] = wide_df['timestamp'].values
+        freq_10['timestamp'] = wide_df['timestamp'].values
+        freq_30['timestamp'] = wide_df['timestamp'].values
 
         long_target = wide_df.melt(id_vars=['timestamp'], var_name='item_id', value_name='target')
         long_freq5 = freq_5.melt(id_vars=['timestamp'], var_name='item_id_f5', value_name='freq_5')
@@ -209,82 +214,19 @@ class AdvancedKL8Predictor:
         df = pd.read_csv(self.data_path, low_memory=False)
         number_cols = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
 
-        df['date'] = pd.to_datetime(df['Date'])
-        # Sort by date
+        df['date'] = self._coerce_date_series(df)
         df = df.sort_values('date').reset_index(drop=True)
-        
+
         self.raw_data = df.copy()
         self.raw_data['numbers'] = self.raw_data[number_cols].apply(lambda x: set(x.values), axis=1)
-        
+
         logger.info(f"Loaded {len(self.raw_data)} periods")
 
-        # 1. Build Wide Dataframe (Target)
-        # Columns: num_01, num_02, ... num_80
-        # Rows: Time steps
-        matrix = np.zeros((len(df), 80))
-        for idx, row in df.iterrows():
-            nums = row[number_cols].values
-            # nums are 1-80, indices 0-79
-            for n in nums:
-                if 1 <= n <= 80:
-                    matrix[idx, n-1] = 1.0
-        
-        item_ids = [f'num_{i:02d}' for i in range(1, 81)]
-        wide_df = pd.DataFrame(matrix, columns=item_ids)
-        wide_df['timestamp'] = df.index  # Use integer index as timestamp
+        full_df, static_df = self._build_timeseries_long_df(df)
 
-        # 2. Feature Engineering: Past Covariates (Frequency / Omission proxy)
-        # Rolling Frequencies
-        freq_5 = wide_df[item_ids].rolling(window=5).sum().fillna(0)
-        freq_10 = wide_df[item_ids].rolling(window=10).sum().fillna(0)
-        freq_30 = wide_df[item_ids].rolling(window=30).sum().fillna(0)
-        
-        # Rename columns for melt
-        freq_5.columns = [f"{c}_freq5" for c in item_ids]
-        freq_10.columns = [f"{c}_freq10" for c in item_ids]
-        freq_30.columns = [f"{c}_freq30" for c in item_ids]
-        
-        # Add timestamps for merging
-        freq_5['timestamp'] = df.index
-        freq_10['timestamp'] = df.index
-        freq_30['timestamp'] = df.index
-
-        # 3. Melt to Long Format
-        long_target = wide_df.melt(id_vars=['timestamp'], var_name='item_id', value_name='target')
-        long_freq5 = freq_5.melt(id_vars=['timestamp'], var_name='item_id_f5', value_name='freq_5')
-        long_freq10 = freq_10.melt(id_vars=['timestamp'], var_name='item_id_f10', value_name='freq_10')
-        long_freq30 = freq_30.melt(id_vars=['timestamp'], var_name='item_id_f30', value_name='freq_30')
-        
-        # Fix item_ids in covariate DFs to match target (remove suffix)
-        long_freq5['item_id'] = long_freq5['item_id_f5'].str.replace('_freq5', '')
-        long_freq10['item_id'] = long_freq10['item_id_f10'].str.replace('_freq10', '')
-        long_freq30['item_id'] = long_freq30['item_id_f30'].str.replace('_freq30', '')
-        
-        # Merge all into one long DF
-        # Assuming sorted order is preserved, but merge is safer
-        full_df = pd.merge(long_target, long_freq5[['timestamp', 'item_id', 'freq_5']], on=['timestamp', 'item_id'])
-        full_df = pd.merge(full_df, long_freq10[['timestamp', 'item_id', 'freq_10']], on=['timestamp', 'item_id'])
-        full_df = pd.merge(full_df, long_freq30[['timestamp', 'item_id', 'freq_30']], on=['timestamp', 'item_id'])
-
-        # 4. Static Features
-        static_data = []
-        primes = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79}
-        for num in self.number_range:
-            item_id = f'num_{num:02d}'
-            static_data.append({
-                'item_id': item_id,
-                'zone': (num - 1) // 20 + 1,  # 1, 2, 3, 4
-                'odd_even': num % 2,          # 1=Odd, 0=Even
-                'tail': num % 10,             # 0-9
-                'is_prime': 1 if num in primes else 0,
-                'mod_3': num % 3
-            })
-        static_df = pd.DataFrame(static_data)
-
-        # 5. Create TimeSeriesDataFrame
         self.ts_data = TimeSeriesDataFrame.from_data_frame(
-            full_df, 
-            id_column='item_id', 
+            full_df,
+            id_column='item_id',
             timestamp_column='timestamp',
             static_features_df=static_df
         )
