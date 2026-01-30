@@ -88,6 +88,7 @@ class AdvancedKL8Predictor:
     ):
         self.data_path = data_path
         self.prediction_length = prediction_length
+        self.use_extended_quantiles = use_extended_quantiles
         self.quantile_levels = self.EXTENDED_QUANTILES if use_extended_quantiles else self.DEFAULT_QUANTILES
         self.model_path = model_path or f"checkpoints/advanced_kl8_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
@@ -99,10 +100,107 @@ class AdvancedKL8Predictor:
         self.model_scores = {}
         self.ensemble_comparison = {}
         self.hpo_results = {}
+        self.ensemble_skipped = {}
 
         # KL8参数
         self.number_range = range(1, 81)
         self.zones = {1: range(1, 21), 2: range(21, 41), 3: range(41, 61), 4: range(61, 81)}
+
+    def _select_quantiles(self, model_family: Optional[str] = None) -> List[float]:
+        """Select quantile levels based on model family compatibility."""
+        if model_family and "chronos" in model_family.lower():
+            return self.DEFAULT_QUANTILES
+        return self.EXTENDED_QUANTILES if self.use_extended_quantiles else self.DEFAULT_QUANTILES
+
+    def _validate_ensemble_config(self) -> Tuple[Dict[str, Dict], Dict[str, str]]:
+        """Filter incompatible ensemble methods and return allowed + skipped reasons."""
+        allowed: Dict[str, Dict] = {}
+        skipped: Dict[str, str] = {}
+
+        for name, config in self.ENSEMBLE_METHODS.items():
+            model_names = list(config.keys())
+            if any(m in {"PerQuantileTabular", "LinearStacker"} for m in model_names):
+                for m in model_names:
+                    if m in {"PerQuantileTabular", "LinearStacker"}:
+                        skipped[m] = "disabled: shape mismatch with current TS layout"
+                continue
+            allowed[name] = config
+
+        return allowed, skipped
+
+    def _build_timeseries_long_df(self, df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
+        """Build long-form dataframe with datetime timestamps and static features."""
+        number_cols = [f'k{str(i).zfill(2)}' for i in range(1, 21)]
+
+        date_series = pd.to_datetime(df.get('Date'), errors='coerce')
+        if date_series.isna().any():
+            logger.warning("Date parsing had NaT values; falling back to daily range.")
+            if date_series.notna().any():
+                start_date = date_series.dropna().iloc[0]
+            else:
+                start_date = pd.Timestamp("2000-01-01")
+            date_series = pd.Series(
+                pd.date_range(start=start_date, periods=len(df), freq="D"),
+                index=df.index
+            )
+
+        df = df.copy()
+        df['date'] = date_series
+        df = df.sort_values('date').reset_index(drop=True)
+
+        matrix = np.zeros((len(df), 80))
+        for idx, row in df.iterrows():
+            nums = row[number_cols].values
+            for n in nums:
+                if 1 <= n <= 80:
+                    matrix[idx, n - 1] = 1.0
+
+        item_ids = [f'num_{i:02d}' for i in range(1, 81)]
+        wide_df = pd.DataFrame(matrix, columns=item_ids)
+        wide_df['timestamp'] = df['date'].values
+
+        freq_5 = wide_df[item_ids].rolling(window=5).sum().fillna(0)
+        freq_10 = wide_df[item_ids].rolling(window=10).sum().fillna(0)
+        freq_30 = wide_df[item_ids].rolling(window=30).sum().fillna(0)
+
+        freq_5.columns = [f"{c}_freq5" for c in item_ids]
+        freq_10.columns = [f"{c}_freq10" for c in item_ids]
+        freq_30.columns = [f"{c}_freq30" for c in item_ids]
+
+        freq_5['timestamp'] = df['date'].values
+        freq_10['timestamp'] = df['date'].values
+        freq_30['timestamp'] = df['date'].values
+
+        long_target = wide_df.melt(id_vars=['timestamp'], var_name='item_id', value_name='target')
+        long_freq5 = freq_5.melt(id_vars=['timestamp'], var_name='item_id_f5', value_name='freq_5')
+        long_freq10 = freq_10.melt(id_vars=['timestamp'], var_name='item_id_f10', value_name='freq_10')
+        long_freq30 = freq_30.melt(id_vars=['timestamp'], var_name='item_id_f30', value_name='freq_30')
+
+        long_freq5['item_id'] = long_freq5['item_id_f5'].str.replace('_freq5', '', regex=False)
+        long_freq10['item_id'] = long_freq10['item_id_f10'].str.replace('_freq10', '', regex=False)
+        long_freq30['item_id'] = long_freq30['item_id_f30'].str.replace('_freq30', '', regex=False)
+
+        full_df = pd.merge(long_target, long_freq5[['timestamp', 'item_id', 'freq_5']], on=['timestamp', 'item_id'])
+        full_df = pd.merge(full_df, long_freq10[['timestamp', 'item_id', 'freq_10']], on=['timestamp', 'item_id'])
+        full_df = pd.merge(full_df, long_freq30[['timestamp', 'item_id', 'freq_30']], on=['timestamp', 'item_id'])
+
+        full_df['timestamp'] = pd.to_datetime(full_df['timestamp'])
+
+        static_data = []
+        primes = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79}
+        for num in self.number_range:
+            item_id = f'num_{num:02d}'
+            static_data.append({
+                'item_id': item_id,
+                'zone': (num - 1) // 20 + 1,
+                'odd_even': num % 2,
+                'tail': num % 10,
+                'is_prime': 1 if num in primes else 0,
+                'mod_3': num % 3
+            })
+        static_df = pd.DataFrame(static_data)
+
+        return full_df, static_df
 
     def load_and_prepare_data(self) -> TimeSeriesDataFrame:
         """加载数据并转换为时间序列格式 (Enhanced with Static Features & Past Covariates)"""
