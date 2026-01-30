@@ -1,0 +1,191 @@
+{
+  "model_scores": {
+    "fast_training": {
+      "best_score": -0.8296707598699463,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.8296707598699463,
+          "pred_time_val": 0.3588621645467356,
+          "fit_time_marginal": 0.9604967130580917,
+          "fit_order": 4
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.8296707598699463,
+          "pred_time_val": 0.35854125022888184,
+          "fit_time_marginal": 18.504842042922974,
+          "fit_order": 3
+        },
+        {
+          "model": "SeasonalNaive",
+          "score_val": -1.3507395074647708,
+          "pred_time_val": 0.14548802375793457,
+          "fit_time_marginal": 0.48637866973876953,
+          "fit_order": 2
+        },
+        {
+          "model": "Naive",
+          "score_val": -1.428514542547849,
+          "pred_time_val": 0.15583467483520508,
+          "fit_time_marginal": 2.9663748741149902,
+          "fit_order": 1
+        }
+      ]
+    },
+    "medium_quality": {
+      "best_score": -0.8285864966831825,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.8285864966831825,
+          "pred_time_val": 0.12000232317950577,
+          "fit_time_marginal": 0.9840844230493531,
+          "fit_order": 4
+        },
+        {
+          "model": "TemporalFusionTransformer",
+          "score_val": -0.8285864966831825,
+          "pred_time_val": 0.11969304084777832,
+          "fit_time_marginal": 120.69136095046997,
+          "fit_order": 3
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.8296707598699463,
+          "pred_time_val": 0.33530116081237793,
+          "fit_time_marginal": 18.60111403465271,
+          "fit_order": 2
+        },
+        {
+          "model": "RecursiveTabular",
+          "score_val": -1.2360313131987646,
+          "pred_time_val": 0.15769338607788086,
+          "fit_time_marginal": 4.751081466674805,
+          "fit_order": 1
+        }
+      ]
+    },
+    "high_quality": {
+      "best_score": -0.8257643487783174,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.8257643487783174,
+          "pred_time_val": 0.4212226748932153,
+          "fit_time_marginal": 1.5954407269600779,
+          "fit_order": 6
+        },
+        {
+          "model": "TemporalFusionTransformer",
+          "score_val": -0.8257692094726695,
+          "pred_time_val": 0.1082003116607666,
+          "fit_time_marginal": 162.90052938461304,
+          "fit_order": 4
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.8296707598699463,
+          "pred_time_val": 0.31198596954345703,
+          "fit_time_marginal": 19.00103235244751,
+          "fit_order": 2
+        },
+        {
+          "model": "Chronos2",
+          "score_val": -0.8749805979706623,
+          "pred_time_val": 0.2637314796447754,
+          "fit_time_marginal": 6.42773962020874,
+          "fit_order": 3
+        },
+        {
+          "model": "DeepAR",
+          "score_val": -1.0002121242346196,
+          "pred_time_val": 0.1055443286895752,
+          "fit_time_marginal": 141.1279695034027,
+          "fit_order": 5
+        },
+        {
+          "model": "RecursiveTabular",
+          "score_val": -1.2360313131987646,
+          "pred_time_val": 0.15051794052124023,
+          "fit_time_marginal": 4.751276731491089,
+          "fit_order": 1
+        }
+      ]
+    },
+    "best_quality": {
+      "best_score": -0.8235303394168684,
+      "best_model": "WeightedEnsemble",
+      "all_models": [
+        {
+          "model": "WeightedEnsemble",
+          "score_val": -0.8235303394168684,
+          "pred_time_val": 0.4866898386972025,
+          "fit_time_marginal": 1.5747142269974574,
+          "fit_order": 6
+        },
+        {
+          "model": "TemporalFusionTransformer",
+          "score_val": -0.8235626358621649,
+          "pred_time_val": 0.1075444221496582,
+          "fit_time_marginal": 232.97844219207764,
+          "fit_order": 4
+        },
+        {
+          "model": "DirectTabular",
+          "score_val": -0.8249836000468994,
+          "pred_time_val": 0.3780481815338135,
+          "fit_time_marginal": 11.424270153045654,
+          "fit_order": 2
+        },
+        {
+          "model": "Chronos2",
+          "score_val": -0.8749805979706623,
+          "pred_time_val": 0.27086758613586426,
+          "fit_time_marginal": 4.465119361877441,
+          "fit_order": 3
+        },
+        {
+          "model": "DeepAR",
+          "score_val": -1.0003518088508647,
+          "pred_time_val": 0.1027369499206543,
+          "fit_time_marginal": 140.3641333580017,
+          "fit_order": 5
+        },
+        {
+          "model": "RecursiveTabular",
+          "score_val": -1.1822246303525088,
+          "pred_time_val": 0.15281891822814941,
+          "fit_time_marginal": 3.5473544597625732,
+          "fit_order": 1
+        }
+      ]
+    }
+  },
+  "ensemble_comparison": {
+    "greedy": {
+      "score": -0.8270853060483934,
+      "config": {
+        "Greedy": {
+          "fast_mode": false
+        }
+      }
+    },
+    "simple_average": {
+      "score": -0.8270853060483934,
+      "config": {
+        "SimpleAverage": {}
+      }
+    }
+  },
+  "hpo_results": {
+    "error": "space module not available"
+  },
+  "ensemble_skipped": {
+    "PerQuantileTabular": "disabled: shape mismatch with current TS layout",
+    "LinearStacker": "disabled: shape mismatch with current TS layout"
+  }
+}
