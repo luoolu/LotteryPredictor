@@ -112,6 +112,11 @@ class AdvancedKL8Predictor:
             return self.DEFAULT_QUANTILES
         return self.EXTENDED_QUANTILES if self.use_extended_quantiles else self.DEFAULT_QUANTILES
 
+    def _has_chronos_model(self, hyperparameters: Optional[Dict[str, Any]]) -> bool:
+        if not hyperparameters:
+            return False
+        return any("chronos" in name.lower() for name in hyperparameters.keys())
+
     def _validate_ensemble_config(self) -> Tuple[Dict[str, Dict], Dict[str, str]]:
         """Filter incompatible ensemble methods and return allowed + skipped reasons."""
         allowed: Dict[str, Dict] = {}
@@ -265,6 +270,13 @@ class AdvancedKL8Predictor:
                 'best_quality': 600
             }
 
+        if any(
+            self._has_chronos_model(self._get_hyperparameters(preset))
+            for preset in presets
+            if self._get_hyperparameters(preset) is not None
+        ):
+            self.quantile_levels = self._select_quantiles("chronos")
+
         # 划分训练/测试数据
         test_length = num_val_windows * self.prediction_length
         train_data, test_data = self.ts_data.train_test_split(test_length)
@@ -335,8 +347,21 @@ class AdvancedKL8Predictor:
         train_data, test_data = self.ts_data.train_test_split(test_length)
 
         results = {}
+        allowed_methods, skipped = self._validate_ensemble_config()
+        self.ensemble_skipped = skipped
 
-        for ensemble_name, ensemble_config in self.ENSEMBLE_METHODS.items():
+        if not allowed_methods:
+            logger.warning("No valid ensemble methods available after validation.")
+            self.ensemble_comparison = {}
+            return {}
+
+        hyperparameters = self._get_hyperparameters(preset)
+        if self._has_chronos_model(hyperparameters):
+            self.quantile_levels = self._select_quantiles("chronos")
+
+        method_count = len(allowed_methods)
+
+        for ensemble_name, ensemble_config in allowed_methods.items():
             logger.info(f"\n--- Testing {ensemble_name} ---")
 
             model_path = f"{self.model_path}_ensemble_{ensemble_name}"
@@ -350,12 +375,16 @@ class AdvancedKL8Predictor:
                     verbosity=1
                 )
 
-                predictor.fit(
-                    train_data=train_data,
-                    time_limit=time_limit // len(self.ENSEMBLE_METHODS),
-                    presets=preset,
-                    ensemble_hyperparameters=ensemble_config,
-                )
+                fit_kwargs = {
+                    "train_data": train_data,
+                    "time_limit": time_limit // max(method_count, 1),
+                    "presets": preset,
+                    "ensemble_hyperparameters": ensemble_config,
+                }
+                if hyperparameters is not None:
+                    fit_kwargs["hyperparameters"] = hyperparameters
+
+                predictor.fit(**fit_kwargs)
 
                 # 评估
                 score_dict = predictor.evaluate(test_data)
@@ -723,6 +752,10 @@ class AdvancedKL8Predictor:
             if not model_preds:
                 continue
 
+            available_quantiles = sorted(
+                {q for preds in model_preds.values() for q in preds['quantiles'].keys()}
+            )
+
             # 加权融合 (基于验证分数)
             weights = {}
             total_weight = 0
@@ -746,15 +779,19 @@ class AdvancedKL8Predictor:
             )
 
             ensemble_quantiles = {}
-            for q in self.quantile_levels:
+            for q in available_quantiles:
                 ensemble_quantiles[q] = sum(
                     model_preds[p]['quantiles'].get(q, 0) * weights[p]
                     for p in model_preds
                 )
 
             # 计算置信区间
-            ci_lower = ensemble_quantiles.get(0.1, 0)
-            ci_upper = ensemble_quantiles.get(0.9, 0)
+            if available_quantiles:
+                ci_lower = ensemble_quantiles.get(0.1, ensemble_quantiles.get(min(available_quantiles), 0))
+                ci_upper = ensemble_quantiles.get(0.9, ensemble_quantiles.get(max(available_quantiles), 0))
+            else:
+                ci_lower = 0
+                ci_upper = 0
             ci_width = ci_upper - ci_lower
 
             # 计算综合概率得分
@@ -1197,6 +1234,11 @@ class AdvancedKL8Predictor:
                 else:
                     report.append(f"{method}: {result.get('error', 'N/A')}")
 
+        if self.ensemble_skipped:
+            report.append("\n--- Skipped Ensemble Methods ---")
+            for method, reason in self.ensemble_skipped.items():
+                report.append(f"{method}: {reason}")
+
         # HPO结果
         if self.hpo_results and 'best_score' in self.hpo_results:
             report.append("\n--- Hyperparameter Tuning Results ---")
@@ -1219,9 +1261,12 @@ class AdvancedKL8Predictor:
         sorted_preds = sorted(self.predictions.items(), key=lambda x: x[1]['prob_score'], reverse=True)
         for num, data in sorted_preds[:20]:
             q = data['quantiles']
+            p05 = q.get(0.05, q.get(0.1, 0))
+            p50 = q.get(0.5, 0)
+            p95 = q.get(0.95, q.get(0.9, 0))
             report.append(
                 f"{num:^6}{data['prob_score']:^10.2f}{data['mean']:^10.3f}"
-                f"{q.get(0.05, 0):^8.3f}{q.get(0.5, 0):^8.3f}{q.get(0.95, 0):^8.3f}"
+                f"{p05:^8.3f}{p50:^8.3f}{p95:^8.3f}"
                 f"{data['ci_width']:^10.3f}"
             )
 
@@ -1257,6 +1302,7 @@ class AdvancedKL8Predictor:
             'model_scores': self.model_scores,
             'ensemble_comparison': {k: {kk: vv for kk, vv in v.items() if kk != 'leaderboard'} for k, v in self.ensemble_comparison.items()} if self.ensemble_comparison else {},
             'hpo_results': {k: v for k, v in self.hpo_results.items() if k != 'leaderboard'} if self.hpo_results else {},
+            'ensemble_skipped': self.ensemble_skipped,
         }
 
         with open(os.path.join(output_dir, 'model_analysis.json'), 'w') as f:
